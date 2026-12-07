@@ -408,7 +408,7 @@ export function Header({ setIsMobileOpen }) {
           )}
         </div>
 
-        <Link href="/sales/quick" target="_blank" rel="noopener noreferrer">
+        <Link href="/sales/quick">
           <Button size="sm" className="hidden sm:inline-flex bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-xs">
             <Plus className="w-4 h-4 mr-1.5" />
             New Sale

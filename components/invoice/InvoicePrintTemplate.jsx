@@ -172,15 +172,6 @@ export default function InvoicePrintTemplate({ sale: initialSale, onClose }) {
 
   const halfGst = gstTotal / 2;
   const hasGst = gstTotal > 0 || items.some(item => Number(item.gst_percentage || item.tax_rate || item.taxRate || 0) > 0);
-  const grandTotal = Number(sale.totalAmount || sale.total_amount || sale.grand_total || (taxableAmount + gstTotal - lessAmount));
-  const paidAmount = Number(sale.paidAmount || sale.paid_amount || grandTotal);
-  const balanceDue = Math.max(0, grandTotal - paidAmount);
-
-  const invoiceNumber = sale.invoiceNumber || sale.invoice_number || 'INV-2026-00101';
-  const isReturned = sale.status === 'RETURNED' || sale.is_return || Boolean(sale.notes?.toLowerCase().includes('return'));
-  const invoiceDate = sale.createdAt || sale.created_at || sale.invoice_date || new Date().toISOString();
-  const dueDate = sale.dueDate || sale.due_date || new Date(new Date(invoiceDate).getTime() + 15 * 86400000).toISOString();
-
   const rawPaymentMethod = 
     sale.paymentMethod || 
     sale.payment_method || 
@@ -192,6 +183,18 @@ export default function InvoicePrintTemplate({ sale: initialSale, onClose }) {
     (sale.salePayments && sale.salePayments[0]?.paymentMethod) || 
     (sale.payments && sale.payments[0]?.payment_method) || 
     null;
+
+  const isCreditSale = String(rawPaymentMethod).toUpperCase() === 'CREDIT';
+  const grandTotal = Number(sale.totalAmount || sale.total_amount || sale.grand_total || (taxableAmount + gstTotal - lessAmount));
+  const paidAmount = isCreditSale ? 0 : Number(sale.paidAmount !== undefined ? sale.paidAmount : (sale.paid_amount !== undefined ? sale.paid_amount : grandTotal));
+  const balanceDue = isCreditSale 
+    ? (Number(sale.balanceAmount !== undefined ? sale.balanceAmount : (sale.balance_amount !== undefined ? sale.balance_amount : grandTotal))) 
+    : Math.max(0, grandTotal - paidAmount);
+
+  const invoiceNumber = sale.invoiceNumber || sale.invoice_number || 'INV-2026-00101';
+  const isReturned = sale.status === 'RETURNED' || sale.is_return || Boolean(sale.notes?.toLowerCase().includes('return'));
+  const invoiceDate = sale.createdAt || sale.created_at || sale.invoice_date || new Date().toISOString();
+  const dueDate = sale.dueDate || sale.due_date || new Date(new Date(invoiceDate).getTime() + 15 * 86400000).toISOString();
 
   const formatPaymentTerms = (pm) => {
     if (!pm) return 'Not specified';
@@ -361,32 +364,32 @@ export default function InvoicePrintTemplate({ sale: initialSale, onClose }) {
           {SelectedTemplateComponent ? (
             <SelectedTemplateComponent sale={sale} business={business} user={user} />
           ) : (
-            <div className="w-full bg-white p-5 sm:p-8 border border-slate-200 rounded-2xl shadow-sm text-slate-800 text-[11px] font-sans">
+            <div className="w-full bg-white p-3.5 sm:p-8 border border-slate-200 rounded-2xl shadow-sm text-slate-800 text-[11px] font-sans">
           {/* Header Row */}
-          <div className="flex justify-between items-start mb-4">
-            <div>
+          <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-4 pb-4 border-b sm:border-b-0 border-slate-100">
+            <div className="w-full sm:w-auto">
               <div className="flex items-center space-x-3 mb-1.5">
                 {business?.logo ? (
-                  <img src={business.logo} alt="Logo" className="h-10 w-auto object-contain" style={{ maxHeight: '40px', maxWidth: '160px', objectFit: 'contain' }} />
+                  <img src={business.logo} alt="Logo" className="h-9 sm:h-10 w-auto object-contain" style={{ maxHeight: '40px', maxWidth: '160px', objectFit: 'contain' }} />
                 ) : (
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-500 flex items-center justify-center text-white font-black text-lg shadow-sm">
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-500 flex items-center justify-center text-white font-black text-base sm:text-lg shadow-sm">
                     S
                   </div>
                 )}
                 <div>
-                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 leading-none">{businessName}</h1>
+                  <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-none">{businessName}</h1>
                   <p className="text-[9px] font-bold uppercase tracking-widest text-slate-500 mt-0.5">QUALITY WEARS FOR EVERYONE</p>
                 </div>
               </div>
 
-              <div className="text-[10.5px] text-slate-600 space-y-0.5 font-medium pl-1">
+              <div className="text-[10px] sm:text-[10.5px] text-slate-600 space-y-0.5 font-medium pl-1">
                 <p className="flex items-center gap-1.5"><MapPin className="w-3 h-3 text-slate-400 shrink-0" /> {businessAddress}</p>
                 <p className="flex items-center gap-1.5"><Phone className="w-3 h-3 text-slate-400 shrink-0" /> {businessPhone}</p>
                 <p className="flex items-center gap-1.5"><Mail className="w-3 h-3 text-slate-400 shrink-0" /> {businessEmail}</p>
               </div>
 
 
-              <div className="flex gap-2 text-[9.5px] font-bold text-slate-600 uppercase tracking-widest mt-2.5 pt-1.5 border-t-2 border-slate-200">
+              <div className="flex flex-wrap gap-1.5 sm:gap-2 text-[9px] sm:text-[9.5px] font-bold text-slate-600 uppercase tracking-widest mt-2.5 pt-1.5 border-t-2 border-slate-200">
                 <span>GARMENTS</span> <span className="text-slate-300">|</span> 
                 <span>TEXTILES</span> <span className="text-slate-300">|</span> 
                 <span>WHOLESALE</span> <span className="text-slate-300">|</span> 
@@ -394,9 +397,9 @@ export default function InvoicePrintTemplate({ sale: initialSale, onClose }) {
               </div>
             </div>
 
-            <div className="text-right">
-              <div className="flex items-center justify-end space-x-2">
-                <h2 className="text-3xl font-black text-slate-900 tracking-wider">INVOICE</h2>
+            <div className="w-full sm:w-auto sm:text-right bg-slate-50 sm:bg-transparent p-3 sm:p-0 rounded-xl sm:rounded-none border sm:border-0 border-slate-100">
+              <div className="flex items-center justify-between sm:justify-end space-x-2">
+                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-wider">INVOICE</h2>
                 {isReturned && (
                   <span className="bg-rose-600 text-white font-black text-xs px-2.5 py-1 rounded-md tracking-wider shadow-xs">
                     RETURNED
@@ -404,7 +407,7 @@ export default function InvoicePrintTemplate({ sale: initialSale, onClose }) {
                 )}
               </div>
 
-              <table className="mt-2 text-[11px] text-left ml-auto border-separate border-spacing-y-1">
+              <table className="mt-2 text-[10.5px] sm:text-[11px] text-left sm:ml-auto border-separate border-spacing-y-1 w-full sm:w-auto">
                 <tbody>
                   <tr>
                     <td className="font-semibold text-slate-500 pr-3">Invoice No</td>
@@ -451,8 +454,8 @@ export default function InvoicePrintTemplate({ sale: initialSale, onClose }) {
           )}
 
           {/* Single Billed To Customer Section */}
-          <div className="my-4">
-            <div className="bg-slate-50/80 border border-slate-100 rounded-xl p-4">
+          <div className="my-3 sm:my-4">
+            <div className="bg-slate-50/80 border border-slate-100 rounded-xl p-3 sm:p-4">
               <h3 className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider mb-1">BILLED TO CUSTOMER</h3>
               <h4 className="text-sm font-extrabold text-slate-900 mb-1">{customerName}</h4>
               <p className="text-[10.5px] text-slate-600 leading-relaxed font-medium">{customerAddress}</p>
@@ -463,58 +466,60 @@ export default function InvoicePrintTemplate({ sale: initialSale, onClose }) {
           </div>
 
 
-          {/* Items Table */}
-          <table className="w-full text-left border-collapse rounded-xl overflow-hidden my-3">
-            <thead>
-              <tr className="bg-slate-900 text-white text-[10px] uppercase font-bold tracking-wider">
-                <th className="py-2.5 px-3 w-8 text-center">#</th>
-                <th className="py-2.5 px-3">Product Description</th>
-                <th className="py-2.5 px-3 text-center">HSN</th>
-                <th className="py-2.5 px-3 text-center">Qty</th>
-                <th className="py-2.5 px-3 text-right">Unit Price (₹)</th>
-                <th className="py-2.5 px-3 text-center">Discount (%)</th>
-                {hasGst && <th className="py-2.5 px-3 text-center">GST (%)</th>}
-                <th className="py-2.5 px-3 text-right">Amount (₹)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-[11px]">
-              {items.map((item, idx) => {
-                const productName = item.products?.name || item.product_name || item.product?.name || item.name || item.title || 'Product Item';
-                const hsn = item.products?.hsn_code || item.hsn_code || item.hsnCode || item.hsn || '-';
-                const qty = Number(item.quantity || item.qty || 1);
-                const rate = Number(item.unitPrice || item.unit_price || item.price || 0);
-                const totalItemAmount = Number(item.total_amount || item.totalPrice || (qty * rate));
-                const gstRate = Number(item.gst_percentage || item.tax_rate || item.taxRate || item.products?.tax_rate || 0);
-                const discountPerc = Number(item.discount_percentage || item.discountPercent || 0);
+          {/* Items Table with horizontal scroll wrapper for mobile */}
+          <div className="overflow-x-auto -mx-1 sm:mx-0 my-3 rounded-xl border border-slate-100">
+            <table className="w-full text-left border-collapse min-w-[500px] sm:min-w-full">
+              <thead>
+                <tr className="bg-slate-900 text-white text-[10px] uppercase font-bold tracking-wider">
+                  <th className="py-2.5 px-3 w-8 text-center">#</th>
+                  <th className="py-2.5 px-3">Product Description</th>
+                  <th className="py-2.5 px-3 text-center">HSN</th>
+                  <th className="py-2.5 px-3 text-center">Qty</th>
+                  <th className="py-2.5 px-3 text-right">Unit Price (₹)</th>
+                  <th className="py-2.5 px-3 text-center">Discount (%)</th>
+                  {hasGst && <th className="py-2.5 px-3 text-center">GST (%)</th>}
+                  <th className="py-2.5 px-3 text-right">Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-[11px]">
+                {items.map((item, idx) => {
+                  const productName = item.products?.name || item.product_name || item.product?.name || item.name || item.title || 'Product Item';
+                  const hsn = item.products?.hsn_code || item.hsn_code || item.hsnCode || item.hsn || '-';
+                  const qty = Number(item.quantity || item.qty || 1);
+                  const rate = Number(item.unitPrice || item.unit_price || item.price || 0);
+                  const totalItemAmount = Number(item.total_amount || item.totalPrice || (qty * rate));
+                  const gstRate = Number(item.gst_percentage || item.tax_rate || item.taxRate || item.products?.tax_rate || 0);
+                  const discountPerc = Number(item.discount_percentage || item.discountPercent || 0);
 
-                const color = item.color || item.color_name || item.variant?.color || item.products?.color || '';
-                const size = item.size || item.size_name || item.variant?.size || item.products?.size || '';
-                const variantDetails = [color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(' | ');
+                  const color = item.color || item.color_name || item.variant?.color || item.products?.color || '';
+                  const size = item.size || item.size_name || item.variant?.size || item.products?.size || '';
+                  const variantDetails = [color && `Color: ${color}`, size && `Size: ${size}`].filter(Boolean).join(' | ');
 
-                return (
-                  <tr key={idx} className={idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}>
-                    <td className="py-2.5 px-3 text-center font-medium text-slate-500">{idx + 1}</td>
-                    <td className="py-2.5 px-3">
-                      <div className="font-bold text-slate-900">{productName}</div>
-                      {variantDetails ? (
-                        <div className="text-[9.5px] text-slate-500 font-medium mt-0.5">{variantDetails}</div>
-                      ) : null}
-                    </td>
-                    <td className="py-2.5 px-3 text-center font-mono text-slate-600">{hsn}</td>
-                    <td className="py-2.5 px-3 text-center font-bold text-slate-800">{qty} PCS</td>
-                    <td className="py-2.5 px-3 text-right font-medium text-slate-800">{rate.toFixed(2)}</td>
-                    <td className="py-2.5 px-3 text-center text-slate-600">{discountPerc}%</td>
-                    {hasGst && <td className="py-2.5 px-3 text-center font-medium text-slate-700">{gstRate}%</td>}
-                    <td className="py-2.5 px-3 text-right font-bold text-slate-900">{totalItemAmount.toFixed(2)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                  return (
+                    <tr key={idx} className={idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}>
+                      <td className="py-2.5 px-3 text-center font-medium text-slate-500">{idx + 1}</td>
+                      <td className="py-2.5 px-3">
+                        <div className="font-bold text-slate-900">{productName}</div>
+                        {variantDetails ? (
+                          <div className="text-[9.5px] text-slate-500 font-medium mt-0.5">{variantDetails}</div>
+                        ) : null}
+                      </td>
+                      <td className="py-2.5 px-3 text-center font-mono text-slate-600">{hsn}</td>
+                      <td className="py-2.5 px-3 text-center font-bold text-slate-800">{qty} PCS</td>
+                      <td className="py-2.5 px-3 text-right font-medium text-slate-800">{rate.toFixed(2)}</td>
+                      <td className="py-2.5 px-3 text-center text-slate-600">{discountPerc}%</td>
+                      {hasGst && <td className="py-2.5 px-3 text-center font-medium text-slate-700">{gstRate}%</td>}
+                      <td className="py-2.5 px-3 text-right font-bold text-slate-900">{totalItemAmount.toFixed(2)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
           {/* Bottom Grid: Words, Notes & Totals */}
-          <div className="grid grid-cols-12 gap-4 mt-4 items-start">
-            <div className="col-span-7 space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mt-4 items-start">
+            <div className="md:col-span-7 space-y-3 order-2 md:order-1">
               {/* Amount In Words Box */}
               <div className="bg-slate-50 border-l-4 border-indigo-500 p-3 rounded-r-xl">
                 <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500 block">Amount In Words</span>
@@ -537,7 +542,7 @@ export default function InvoicePrintTemplate({ sale: initialSale, onClose }) {
             </div>
 
             {/* Subtotals & Tax Breakdown Table */}
-            <div className="col-span-5 bg-white rounded-xl overflow-hidden border border-slate-100 text-[11px]">
+            <div className="md:col-span-5 bg-white rounded-xl overflow-hidden border border-slate-100 text-[11px] order-1 md:order-2">
               <table className="w-full text-left">
                 <tbody className="divide-y divide-slate-100 font-medium">
                   <tr>
@@ -597,8 +602,10 @@ export default function InvoicePrintTemplate({ sale: initialSale, onClose }) {
                     <td className="py-1.5 px-3 text-right text-emerald-800">{paidAmount.toFixed(2)}</td>
                   </tr>
                   <tr className="bg-rose-50 text-rose-900 font-bold">
-                    <td className="py-1.5 px-3 text-rose-800">Balance Due (₹)</td>
-                    <td className="py-1.5 px-3 text-right text-rose-800">{balanceDue.toFixed(2)}</td>
+                    <td className="py-1.5 px-3 text-rose-800">
+                      Balance Due (₹) {isCreditSale && <span className="text-[9px] font-black uppercase text-rose-600 bg-rose-100 px-1 py-0.5 rounded ml-1">(Credit)</span>}
+                    </td>
+                    <td className="py-1.5 px-3 text-right text-rose-800 font-extrabold">{balanceDue.toFixed(2)}</td>
                   </tr>
                 </tbody>
               </table>

@@ -17,7 +17,12 @@ import {
   LayoutGrid,
   List,
   Barcode,
-  Boxes
+  Boxes,
+  Upload,
+  FileSpreadsheet,
+  Truck,
+  Building2,
+  Store
 } from 'lucide-react';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -33,6 +38,7 @@ import { productService } from '@/services/productService';
 import { formatCurrency } from '@/lib/utils';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/hooks/useAuth';
+import api from '@/lib/axios';
 
 export default function ProductsPage() {
   const { checkPermission, role } = useAuth();
@@ -59,6 +65,61 @@ export default function ProductsPage() {
   // New Category Form State
   const [newCatName, setNewCatName] = useState('');
 
+  // Excel Product Import State
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importFileData, setImportFileData] = useState(null);
+  const [importFileName, setImportFileName] = useState('');
+
+  // Handle Excel File Selection
+  const handleExcelFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const lowerName = file.name.toLowerCase();
+    if (!lowerName.endsWith('.xlsx') && !lowerName.endsWith('.xls')) {
+      toastError('Please select a valid Excel (.xlsx / .xls) file.');
+      e.target.value = '';
+      return;
+    }
+
+    setImportFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const arrayBuffer = event.target.result;
+        const bytes = new Uint8Array(arrayBuffer);
+        let binary = '';
+        for (let i = 0; i < bytes.byteLength; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        const base64 = btoa(binary);
+        setImportFileData({ fileBase64: base64, fileName: file.name, mode: 'PRODUCTS_ONLY' });
+        setIsImportModalOpen(true);
+      } catch (err) {
+        toastError('Failed to read selected Excel file.');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleConfirmImport = async () => {
+    if (!importFileData) return;
+    setIsImporting(true);
+    try {
+      await api.post('/backup/restore', importFileData);
+      toastSuccess('Products imported successfully from Excel! Updating catalog...');
+      setIsImportModalOpen(false);
+      setImportFileData(null);
+      setImportFileName('');
+      fetchData();
+    } catch (err) {
+      toastError(err.message || 'Failed to import products from Excel');
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
   // Product Form State
   const [formData, setFormData] = useState({
     name: '',
@@ -68,9 +129,11 @@ export default function ProductsPage() {
     brandId: '',
     gstPercentage: '5',
     unit: 'PCS',
+    mrp: '',
     retailPrice: '',
     wholesalePrice: '',
     purchasePrice: '',
+    dealerPrice: '',
     minSalePrice: '',
     openingStock: '0',
     lowStockWarning: '5',
@@ -114,6 +177,7 @@ export default function ProductsPage() {
         brandId: product.brand_id || product.brandId || '',
         gstPercentage: String(product.gst_percentage ?? product.gstPercentage ?? 5),
         unit: product.unit || 'PCS',
+        mrp: product.mrp ? String(product.mrp) : '',
         retailPrice: product.retail_price ?? product.retailPrice ?? '',
         wholesalePrice: product.wholesale_price ?? product.wholesalePrice ?? '',
         purchasePrice: product.purchase_price ?? product.purchasePrice ?? '',
@@ -134,6 +198,7 @@ export default function ProductsPage() {
         brandId: '',
         gstPercentage: '5',
         unit: 'PCS',
+        mrp: '',
         retailPrice: '',
         wholesalePrice: '',
         purchasePrice: '',
@@ -162,6 +227,7 @@ export default function ProductsPage() {
         brand_id: formData.brandId || null,
         gst_percentage: parseFloat(formData.gstPercentage || 0),
         unit: formData.unit,
+        mrp: parseFloat(formData.mrp || 0),
         retail_price: parseFloat(formData.retailPrice || 0),
         wholesale_price: parseFloat(formData.wholesalePrice || 0),
         purchase_price: parseFloat(formData.purchasePrice || 0),
@@ -235,6 +301,20 @@ export default function ProductsPage() {
             </div>
             {canCreate && (
               <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+                {/* Upload Excel Button */}
+                <label className="cursor-pointer">
+                  <input
+                    type="file"
+                    accept=".xlsx,.xls"
+                    onChange={handleExcelFileSelect}
+                    className="hidden"
+                  />
+                  <div className="h-9 px-3 border border-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs rounded-xl flex items-center justify-center transition shadow-2xs">
+                    <FileSpreadsheet className="w-4 h-4 mr-1.5 text-emerald-600" />
+                    <span>Import Excel</span>
+                  </div>
+                </label>
+
                 <Button variant="outline" size="sm" onClick={() => setIsCategoryModalOpen(true)} className="justify-center rounded-xl font-bold">
                   <Layers className="w-4 h-4 mr-1.5" />
                   Add Category
@@ -353,7 +433,7 @@ export default function ProductsPage() {
                 return (
                   <div
                     key={prodKey}
-                    className="group bg-white rounded-2xl border border-slate-200/90 hover:border-blue-400 hover:shadow-lg transition-all duration-200 p-4 flex flex-col justify-between aspect-square relative overflow-hidden"
+                    className="group bg-white rounded-2xl border border-slate-200/90 hover:border-blue-400 hover:shadow-lg transition-all duration-200 p-4 flex flex-col justify-between min-h-[260px] relative overflow-hidden"
                   >
                     {/* Top Badges & Actions */}
                     <div>
@@ -392,7 +472,7 @@ export default function ProductsPage() {
 
                       {/* Product Name & Brand */}
                       <Link href={`/products/${product.id}`} className="block">
-                        <h3 className="font-black text-slate-900 text-sm group-hover:text-blue-600 transition line-clamp-2 leading-tight">
+                        <h3 className="font-black text-slate-900 text-sm group-hover:text-blue-600 transition line-clamp-1 leading-tight">
                           {product.name}
                         </h3>
                       </Link>
@@ -403,11 +483,21 @@ export default function ProductsPage() {
                         <span className="font-mono text-[10px] text-slate-500 font-semibold truncate">{displaySku}</span>
                       </div>
 
-                      {/* Variant details if any */}
-                      <div className="mt-2 flex flex-wrap gap-1">
+                      {/* Supplier & Variant tags */}
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        {product.supplier_name && (
+                          <span
+                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50/90 px-2 py-0.5 rounded-md border border-amber-200/80 max-w-[140px] truncate shadow-2xs"
+                            title={`Supplier: ${product.supplier_name}`}
+                          >
+                            <Truck className="w-3 h-3 text-amber-700 shrink-0" />
+                            <span className="truncate">{product.supplier_name}</span>
+                          </span>
+                        )}
                         {variantCount > 0 ? (
-                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
-                            {variantCount} Variants
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100 shadow-2xs">
+                            <Layers className="w-3 h-3 text-indigo-600 shrink-0" />
+                            <span>{variantCount} Variants</span>
                           </span>
                         ) : (product.size || product.color) ? (
                           <span className="text-[10px] font-medium text-slate-600 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200">
@@ -421,31 +511,38 @@ export default function ProductsPage() {
                       </div>
                     </div>
 
-                    {/* Bottom: Pricing & Stock status */}
-                    <div className="pt-2 border-t border-slate-100 flex items-end justify-between mt-auto">
-                      <div className="space-y-0.5">
+                    {/* Bottom: Pricing Box & Stock status */}
+                    <div className="pt-2.5 mt-3 border-t border-slate-100/80 flex items-end justify-between">
+                      <div className="space-y-1">
                         <div>
-                          <p className="text-[10px] font-semibold uppercase text-slate-400">Retail Price</p>
-                          <p className="text-base font-black text-slate-900 leading-none">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Retail Price</span>
+                            {Number(product.mrp || 0) > 0 && (
+                              <span className="text-[10px] text-slate-400 font-medium line-through">
+                                MRP: {formatCurrency(product.mrp)}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-base font-black text-slate-900 leading-tight">
                             {formatCurrency(retailPrice)}
                           </p>
                         </div>
                         <div className="flex items-center gap-2 text-[10px] text-slate-500 font-medium">
                           {wholesalePrice > 0 && (
-                            <span>WS: <strong className="text-slate-700">{formatCurrency(wholesalePrice)}</strong></span>
+                            <span>WS: <strong className="text-slate-700 font-bold">{formatCurrency(wholesalePrice)}</strong></span>
                           )}
                           {dealerPrice > 0 && (
-                            <span>DLR: <strong className="text-slate-700">{formatCurrency(dealerPrice)}</strong></span>
+                            <span>DLR: <strong className="text-slate-700 font-bold">{formatCurrency(dealerPrice)}</strong></span>
                           )}
                         </div>
                         {purchasePrice > 0 && (
-                          <p className="text-[9px] text-slate-400">
-                            Cost: <span className="font-semibold text-slate-600">{formatCurrency(purchasePrice)}</span>
+                          <p className="text-[10px] text-slate-400 font-medium">
+                            Cost: <span className="font-bold text-slate-700">{formatCurrency(purchasePrice)}</span>
                           </p>
                         )}
                       </div>
 
-                      <div className="text-right">
+                      <div className="text-right pl-2">
                         <div className="flex items-center justify-end space-x-1">
                           <span className={`text-xs font-black ${isLowStock ? 'text-rose-600' : 'text-emerald-600'}`}>
                             {stockQty} {product.unit || 'PCS'}
@@ -454,7 +551,7 @@ export default function ProductsPage() {
                             <AlertTriangle className="w-3.5 h-3.5 text-rose-500" title="Low stock warning" />
                           )}
                         </div>
-                        <p className="text-[9px] text-slate-400 uppercase font-semibold">Available</p>
+                        <p className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">Available</p>
                       </div>
                     </div>
                   </div>
@@ -585,192 +682,224 @@ export default function ProductsPage() {
             isOpen={isAddModalOpen}
             onClose={() => setIsAddModalOpen(false)}
             title={editingProduct ? 'Edit Product' : 'Create New Product'}
-            maxWidth="max-w-2xl"
+            maxWidth="max-w-3xl"
           >
             {formError && (
-              <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg">
+              <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-semibold">
                 {formError}
               </div>
             )}
-            <form onSubmit={handleSaveProduct} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Product Name *"
-                  required
-                  placeholder="e.g. Cotton Shirt - Full Sleeve"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                />
-                <Input
-                  label="SKU / Barcode"
-                  placeholder="Leave blank to auto-generate or type custom SKU"
-                  value={formData.sku}
-                  onChange={(e) => setFormData({ ...formData, sku: e.target.value.toUpperCase() })}
-                />
+            <form onSubmit={handleSaveProduct} className="space-y-5 max-h-[80vh] overflow-y-auto px-1 sm:px-2 py-1">
+              {/* Basic Identification */}
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                  Basic Identification
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <Input
+                    label="Product Name *"
+                    required
+                    placeholder="e.g. Cotton Shirt - Full Sleeve"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  />
+                  <Input
+                    label="SKU / Barcode"
+                    placeholder="Leave blank to auto-generate or type custom SKU"
+                    value={formData.sku}
+                    onChange={(e) => setFormData({ ...formData, sku: e.target.value.toUpperCase() })}
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <Select
-                  label="Category *"
-                  value={formData.categoryId}
-                  onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                  options={[{ value: '', label: '-- Select Category --' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
-                />
-                <Select
-                  label="Brand Name"
-                  value={formData.brandId}
-                  onChange={(e) => setFormData({ ...formData, brandId: e.target.value })}
-                  options={[{ value: '', label: '-- Select Brand --' }, ...brands.map((b) => ({ value: b.id, label: b.name }))]}
-                />
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                      Tax Rate (GST) *
-                    </label>
+              {/* Categorization & Tax */}
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                  Category, Brand & Taxes
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  <Select
+                    label="Category *"
+                    value={formData.categoryId}
+                    onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                    options={[{ value: '', label: '-- Select Category --' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
+                  />
+                  <Select
+                    label="Brand Name"
+                    value={formData.brandId}
+                    onChange={(e) => setFormData({ ...formData, brandId: e.target.value })}
+                    options={[{ value: '', label: '-- Select Brand --' }, ...brands.map((b) => ({ value: b.id, label: b.name }))]}
+                  />
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        Tax Rate (GST) *
+                      </label>
+                      {['0', '5', '12', '18', '28'].includes(String(formData.gstPercentage)) ? (
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, gstPercentage: 'custom' })}
+                          className="text-[11px] font-bold text-blue-600 hover:underline flex items-center space-x-0.5 cursor-pointer"
+                        >
+                          <span>+ Custom %</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, gstPercentage: '5' })}
+                          className="text-[11px] font-bold text-slate-500 hover:text-blue-600 hover:underline flex items-center space-x-0.5 cursor-pointer"
+                        >
+                          <span>Presets</span>
+                        </button>
+                      )}
+                    </div>
                     {['0', '5', '12', '18', '28'].includes(String(formData.gstPercentage)) ? (
-                      <button
-                        type="button"
-                        onClick={() => setFormData({ ...formData, gstPercentage: 'custom' })}
-                        className="text-[11px] font-bold text-blue-600 hover:underline flex items-center space-x-0.5 cursor-pointer"
-                      >
-                        <span>+ Custom %</span>
-                      </button>
+                      <Select
+                        value={formData.gstPercentage}
+                        onChange={(e) => {
+                          if (e.target.value === 'custom') {
+                            setFormData({ ...formData, gstPercentage: '' });
+                          } else {
+                            setFormData({ ...formData, gstPercentage: e.target.value });
+                          }
+                        }}
+                        options={[
+                          { value: '0', label: '0% (Exempted)' },
+                          { value: '5', label: '5% GST (Garments/Textile)' },
+                          { value: '12', label: '12% GST' },
+                          { value: '18', label: '18% GST' },
+                          { value: '28', label: '28% GST' },
+                          { value: 'custom', label: '⚡ Enter Custom GST Rate...' }
+                        ]}
+                      />
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => setFormData({ ...formData, gstPercentage: '5' })}
-                        className="text-[11px] font-bold text-slate-500 hover:text-blue-600 hover:underline flex items-center space-x-0.5 cursor-pointer"
-                      >
-                        <span>Standard Presets</span>
-                      </button>
+                      <div className="flex items-center space-x-2">
+                        <div className="relative flex-1">
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            max="100"
+                            placeholder="e.g. 7.5 or 3"
+                            autoFocus
+                            value={formData.gstPercentage === 'custom' ? '' : formData.gstPercentage}
+                            onChange={(e) => setFormData({ ...formData, gstPercentage: e.target.value })}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-blue-500 ring-2 ring-blue-500/20 text-sm font-semibold focus:outline-none bg-blue-50/20"
+                          />
+                          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-blue-600">% GST</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, gstPercentage: '5' })}
+                          className="px-3 py-2.5 text-xs font-semibold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors shrink-0"
+                          title="Return to standard GST presets"
+                        >
+                          Presets
+                        </button>
+                      </div>
                     )}
                   </div>
-                  {['0', '5', '12', '18', '28'].includes(String(formData.gstPercentage)) ? (
-                    <Select
-                      value={formData.gstPercentage}
-                      onChange={(e) => {
-                        if (e.target.value === 'custom') {
-                          setFormData({ ...formData, gstPercentage: '' });
-                        } else {
-                          setFormData({ ...formData, gstPercentage: e.target.value });
-                        }
-                      }}
-                      options={[
-                        { value: '0', label: '0% (Exempted)' },
-                        { value: '5', label: '5% GST (Garments/Textile)' },
-                        { value: '12', label: '12% GST' },
-                        { value: '18', label: '18% GST' },
-                        { value: '28', label: '28% GST' },
-                        { value: 'custom', label: '⚡ Enter Custom GST Rate...' }
-                      ]}
-                    />
-                  ) : (
-                    <div className="flex items-center space-x-2">
-                      <div className="relative flex-1">
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="100"
-                          placeholder="e.g. 7.5 or 3"
-                          autoFocus
-                          value={formData.gstPercentage === 'custom' ? '' : formData.gstPercentage}
-                          onChange={(e) => setFormData({ ...formData, gstPercentage: e.target.value })}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-blue-500 ring-2 ring-blue-500/20 text-sm font-semibold focus:outline-none bg-blue-50/20"
-                        />
-                        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-blue-600">% GST</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setFormData({ ...formData, gstPercentage: '5' })}
-                        className="px-3 py-2.5 text-xs font-semibold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors shrink-0"
-                        title="Return to standard GST presets"
-                      >
-                        Presets
-                      </button>
-                    </div>
-                  )}
+                  <Input
+                    label="HSN Code"
+                    placeholder="e.g. 6205"
+                    value={formData.hsnCode}
+                    onChange={(e) => setFormData({ ...formData, hsnCode: e.target.value })}
+                  />
                 </div>
-                <Input
-                  label="HSN Code"
-                  placeholder="e.g. 6205"
-                  value={formData.hsnCode}
-                  onChange={(e) => setFormData({ ...formData, hsnCode: e.target.value })}
-                />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <Input
-                  label="Retail Price (₹) *"
-                  type="number"
-                  step="0.01"
-                  required
-                  placeholder="1200"
-                  value={formData.retailPrice}
-                  onChange={(e) => setFormData({ ...formData, retailPrice: e.target.value })}
-                />
-                <Input
-                  label="Wholesale Price (₹) *"
-                  type="number"
-                  step="0.01"
-                  required
-                  placeholder="950"
-                  value={formData.wholesalePrice}
-                  onChange={(e) => setFormData({ ...formData, wholesalePrice: e.target.value })}
-                />
-                <Input
-                  label="Dealer Price (₹)"
-                  type="number"
-                  step="0.01"
-                  placeholder="850"
-                  value={formData.dealerPrice}
-                  onChange={(e) => setFormData({ ...formData, dealerPrice: e.target.value })}
-                />
-                <Input
-                  label="Purchase Cost (₹)"
-                  type="number"
-                  step="0.01"
-                  placeholder="700"
-                  value={formData.purchasePrice}
-                  onChange={(e) => setFormData({ ...formData, purchasePrice: e.target.value })}
-                />
+              {/* Pricing & Stock Grid */}
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                  Pricing & Margins
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 bg-slate-50/70 p-3.5 rounded-2xl border border-slate-200/80">
+                  <Input
+                    label="MRP (₹)"
+                    type="number"
+                    step="0.01"
+                    placeholder="1500"
+                    value={formData.mrp}
+                    onChange={(e) => setFormData({ ...formData, mrp: e.target.value })}
+                  />
+                  <Input
+                    label="Retail Price (₹) *"
+                    type="number"
+                    step="0.01"
+                    required
+                    placeholder="1200"
+                    value={formData.retailPrice}
+                    onChange={(e) => setFormData({ ...formData, retailPrice: e.target.value })}
+                  />
+                  <Input
+                    label="Wholesale Price (₹) *"
+                    type="number"
+                    step="0.01"
+                    required
+                    placeholder="950"
+                    value={formData.wholesalePrice}
+                    onChange={(e) => setFormData({ ...formData, wholesalePrice: e.target.value })}
+                  />
+                  <Input
+                    label="Dealer Price (₹)"
+                    type="number"
+                    step="0.01"
+                    placeholder="850"
+                    value={formData.dealerPrice}
+                    onChange={(e) => setFormData({ ...formData, dealerPrice: e.target.value })}
+                  />
+                  <Input
+                    label="Purchase Cost (₹)"
+                    type="number"
+                    step="0.01"
+                    placeholder="700"
+                    value={formData.purchasePrice}
+                    onChange={(e) => setFormData({ ...formData, purchasePrice: e.target.value })}
+                  />
+                  <Input
+                    label="Low Warning Limit"
+                    type="number"
+                    placeholder="5"
+                    value={formData.lowStockWarning}
+                    onChange={(e) => setFormData({ ...formData, lowStockWarning: e.target.value })}
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <Input
-                  label="Size (e.g. XL, 40)"
-                  placeholder="XL"
-                  value={formData.size}
-                  onChange={(e) => setFormData({ ...formData, size: e.target.value })}
-                />
-                <Input
-                  label="Color"
-                  placeholder="Blue"
-                  value={formData.color}
-                  onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                />
-                <Input
-                  label="Opening Stock"
-                  type="number"
-                  placeholder="50"
-                  disabled={!!editingProduct}
-                  value={formData.openingStock}
-                  onChange={(e) => setFormData({ ...formData, openingStock: e.target.value })}
-                />
-                <Input
-                  label="Low Warning"
-                  type="number"
-                  placeholder="5"
-                  value={formData.lowStockWarning}
-                  onChange={(e) => setFormData({ ...formData, lowStockWarning: e.target.value })}
-                />
+              {/* Inventory Attributes */}
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                  Attributes & Inventory
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <Input
+                    label="Size (e.g. XL, 40)"
+                    placeholder="XL"
+                    value={formData.size}
+                    onChange={(e) => setFormData({ ...formData, size: e.target.value })}
+                  />
+                  <Input
+                    label="Color"
+                    placeholder="Blue"
+                    value={formData.color}
+                    onChange={(e) => setFormData({ ...formData, color: e.target.value })}
+                  />
+                  <Input
+                    label="Opening Stock"
+                    type="number"
+                    placeholder="50"
+                    disabled={!!editingProduct}
+                    value={formData.openingStock}
+                    onChange={(e) => setFormData({ ...formData, openingStock: e.target.value })}
+                  />
+                </div>
               </div>
 
-              <div className="flex justify-end space-x-3 pt-4 border-t border-slate-100">
-                <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)}>
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-4 border-t border-slate-100">
+                <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)} className="w-full sm:w-auto">
                   Cancel
                 </Button>
-                <Button type="submit" isLoading={isSubmitting}>
+                <Button type="submit" isLoading={isSubmitting} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold">
                   {editingProduct ? 'Update Product' : 'Save Product'}
                 </Button>
               </div>
@@ -798,6 +927,59 @@ export default function ProductsPage() {
                 <Button type="submit">Save Category</Button>
               </div>
             </form>
+          </Modal>
+
+          {/* Import Products from Excel Modal */}
+          <Modal
+            isOpen={isImportModalOpen}
+            onClose={() => setIsImportModalOpen(false)}
+            title="Import Products From Excel Workbook"
+            maxWidth="max-w-md"
+          >
+            <div className="space-y-4 p-1">
+              <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center space-x-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <FileSpreadsheet className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-black text-emerald-950 truncate">{importFileName}</p>
+                  <p className="text-[11px] text-emerald-700 font-medium">Ready to import products & inventory</p>
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1.5 text-slate-600">
+                <p className="font-bold text-slate-800 flex items-center">
+                  <CheckCircle2 className="w-4 h-4 mr-1 text-emerald-600" /> Safe Product Data Import
+                </p>
+                <p>
+                  This adds or updates your products, categories, variants, and stock counts.
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Existing sales transactions, bills, invoices, and customer balances are <strong>completely preserved</strong>.
+                </p>
+              </div>
+
+              <div className="flex justify-end space-x-3 pt-3 border-t border-slate-100">
+                <Button type="button" variant="outline" onClick={() => setIsImportModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleConfirmImport}
+                  disabled={isImporting}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                >
+                  {isImporting ? (
+                    <>
+                      <Spinner size="sm" className="text-white mr-2" />
+                      <span>Importing Products...</span>
+                    </>
+                  ) : (
+                    <span>Add Products to Database</span>
+                  )}
+                </Button>
+              </div>
+            </div>
           </Modal>
         </div>
       </DashboardLayout>

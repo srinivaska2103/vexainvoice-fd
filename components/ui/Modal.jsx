@@ -28,15 +28,15 @@ export function Modal({ isOpen, onClose, title, children, maxWidth, size, zIndex
   if (!isOpen) return null;
 
   return (
-    <div className={cn("fixed inset-0 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200", zIndex)}>
+    <div className={cn("fixed inset-0 flex items-center justify-center p-1.5 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200", zIndex)}>
       <div
         className={cn(
-          'relative w-full bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[92vh]',
+          'relative w-full bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[96vh] sm:max-h-[92vh]',
           resolvedMaxWidth
         )}
       >
         {title && (
-          <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 shrink-0">
+          <div className="flex items-center justify-between px-3.5 sm:px-6 py-3 sm:py-4 border-b border-slate-100 shrink-0">
             <h3 className="text-sm sm:text-base font-bold text-slate-900">{title}</h3>
             <button
               onClick={onClose}
@@ -46,7 +46,7 @@ export function Modal({ isOpen, onClose, title, children, maxWidth, size, zIndex
             </button>
           </div>
         )}
-        <div className="p-3.5 sm:p-6 overflow-y-auto">{children}</div>
+        <div className="p-2 sm:p-6 overflow-y-auto">{children}</div>
       </div>
     </div>
   );

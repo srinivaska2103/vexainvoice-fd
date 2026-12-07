@@ -56,8 +56,10 @@ function SubscriptionBillingContent() {
   const [statusData, setStatusData] = useState(null);
   const [history, setHistory] = useState([]);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [activeSubAlertModal, setActiveSubAlertModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [feedbackMessage, setFeedbackMessage] = useState(null);
+  const [billingCycle, setBillingCycle] = useState('MONTHLY'); // 'MONTHLY' | 'ANNUAL'
   const updateBusiness = useAuthStore((state) => state.updateBusiness);
 
   // Contact Sales Modal State
@@ -71,7 +73,7 @@ function SubscriptionBillingContent() {
     email: '',
     mobile: '',
     business_type: '',
-    interested_plan: 'Lifetime – ₹59,999',
+    interested_plan: 'Lifetime – ₹19,999',
     preferred_time: '',
     message: ''
   });
@@ -85,9 +87,9 @@ function SubscriptionBillingContent() {
       email: user?.email || business?.email || '',
       mobile: user?.phone || business?.phone || '',
       business_type: business?.business_type || '',
-      interested_plan: 'Lifetime – ₹59,999',
+      interested_plan: 'Lifetime – ₹19,999',
       preferred_time: 'Morning (10:00 AM - 1:00 PM)',
-      message: 'Hello VEXA Sales Team, I am interested in purchasing the Lifetime Plan (₹59,999) with dedicated server hosting and custom domain setup. Please contact me with further onboarding steps.'
+      message: 'Hello VEXA Sales Team, I am interested in purchasing the Lifetime Plan (₹19,999) with first-year free domain & server hosting. Please contact me with further onboarding steps.'
     });
     setShowContactSalesModal(true);
   };
@@ -132,12 +134,14 @@ function SubscriptionBillingContent() {
       const sData = statusRes?.data || statusRes || null;
       if (sData) {
         setStatusData(sData);
-        // Automatically sync latest subscription status into AuthStore & localStorage
+        // Automatically sync latest subscription status & tier into AuthStore & localStorage
         if (sData.company) {
           updateBusiness({
             subscription_status: sData.company.subscription_status,
             license_status: sData.company.license_status,
-            self_shopping_status: sData.company.self_shopping_status
+            self_shopping_status: sData.company.self_shopping_status,
+            subscription_tier: sData.access?.tier || sData.access_policy?.access_tier || 'BASIC',
+            subscription_allowed: sData.access?.allowed ?? sData.access_policy?.can_access_application ?? true
           });
         }
       }
@@ -229,15 +233,31 @@ function SubscriptionBillingContent() {
     });
   };
 
-  // Initiate Razorpay Monthly Subscription Mandate Flow (Starter ₹599 or Growth ₹999)
-  const handleSubscribeMonthly = async (planType = 'STARTER') => {
+  // Initiate Razorpay Subscription Mandate Flow (Basic, Standard, Premium — Monthly or Annual)
+  const handleSubscribeMonthly = async (planType = 'BASIC') => {
     if (processing) return;
+
+    // Prevent duplicate purchase if an active paid subscription already exists
+    if (
+      statusData?.access?.allowed &&
+      ['BASIC', 'STANDARD', 'PREMIUM', 'LIFETIME'].includes(statusData?.access?.tier)
+    ) {
+      setActiveSubAlertModal(true);
+      return;
+    }
+
     setProcessing(true);
     setFeedbackMessage(null);
     try {
-      const isGrowth = String(planType).toUpperCase().includes('GROWTH');
-      const planLabel = isGrowth ? 'VEXA Growth (₹999/month)' : 'VEXA Starter (₹599/month)';
-      const res = await subscriptionService.subscribe(isGrowth ? 'GROWTH' : 'STARTER');
+      const upper = String(planType).toUpperCase();
+      const isAnnual = upper.includes('ANNUAL');
+      let planLabel = isAnnual ? 'VEXA Basic (₹1,999/year)' : 'VEXA Basic (₹199/month)';
+      if (upper.includes('STANDARD')) {
+        planLabel = isAnnual ? 'VEXA Standard (₹3,999/year)' : 'VEXA Standard (₹399/month)';
+      } else if (upper.includes('PREMIUM') || upper.includes('GROWTH')) {
+        planLabel = isAnnual ? 'VEXA Premium (₹6,999/year)' : 'VEXA Premium (₹699/month)';
+      }
+      const res = await subscriptionService.subscribe(upper);
       const payload = res?.data || res;
       const subscriptionId = payload.subscription_id;
       const keyId = payload.key_id || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
@@ -283,7 +303,7 @@ function SubscriptionBillingContent() {
           contact: payload.customer?.contact || business?.phone || ''
         },
         theme: {
-          color: isGrowth ? '#059669' : '#2563eb'
+          color: upper.includes('PREMIUM') ? '#4f46e5' : '#2563eb'
         },
         modal: {
           ondismiss: function () {
@@ -295,9 +315,15 @@ function SubscriptionBillingContent() {
       const rzpInstance = new RazorpayConstructor(options);
       rzpInstance.open();
     } catch (err) {
+      if (err.response?.status === 409 || err.response?.data?.code === 'ACTIVE_SUBSCRIPTION_EXISTS') {
+        setActiveSubAlertModal(true);
+        setProcessing(false);
+        return;
+      }
+      const msg = err.response?.data?.message || err.message || 'Failed to initiate Razorpay subscription mandate';
       setFeedbackMessage({
         type: 'error',
-        text: err.response?.data?.message || err.message || 'Failed to initiate Razorpay subscription mandate'
+        text: msg
       });
       setProcessing(false);
     }
@@ -318,12 +344,12 @@ function SubscriptionBillingContent() {
         throw new Error('Razorpay order was not generated.');
       }
 
-      setFeedbackMessage({ type: 'info', text: 'Launching Razorpay checkout for ₹59,999 Lifetime Plan...' });
+      setFeedbackMessage({ type: 'info', text: 'Launching Razorpay checkout for ₹19,999 Lifetime Plan...' });
       const RazorpayConstructor = await loadRazorpaySdk();
 
       const options = {
         key: keyId,
-        amount: payload.amount_in_paise || (59999 * 100),
+        amount: payload.amount_in_paise || (19999 * 100),
         currency: 'INR',
         name: 'VEXA Invoice',
         description: 'VEXA Invoice Lifetime Plan (Permanent Access & Custom Online Store)',
@@ -549,366 +575,417 @@ function SubscriptionBillingContent() {
           </div>
         )}
 
-        {/* 3 PRICING PACKAGE CARDS (STARTER, GROWTH & LIFETIME) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-          
-          {/* PACKAGE 1: STARTER — ₹599/month */}
-          <div className="bg-white rounded-3xl border border-blue-200/80 p-6 sm:p-7 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between relative overflow-hidden">
+        {/* BILLING CYCLE TOGGLE (MONTHLY / ANNUAL) */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm sm:text-base font-black text-slate-900">Choose Your VEXA Invoice Plan</h2>
+              {(statusData?.paymentTestMode === true) && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
+                  TEST MODE
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Affordable plans built for Indian small businesses, retailers, textile & garment shops, and wholesalers.
+            </p>
+          </div>
+          <div className="inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 shrink-0">
+            <button
+              type="button"
+              onClick={() => setBillingCycle('MONTHLY')}
+              className={`px-4 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                billingCycle === 'MONTHLY'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingCycle('ANNUAL')}
+              className={`px-4 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer flex items-center space-x-1.5 ${
+                billingCycle === 'ANNUAL'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span>Annual</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${
+                billingCycle === 'ANNUAL'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-emerald-100 text-emerald-700'
+              }`}>
+                Save ~17%
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* 4 PRICING PACKAGE CARDS (BASIC, STANDARD, PREMIUM & LIFETIME) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch">
+
+          {/* PACKAGE 1: BASIC */}
+          <div className={`bg-white rounded-3xl p-5 sm:p-6 transition-all duration-200 flex flex-col justify-between relative overflow-hidden ${
+            access?.allowed && access?.tier === 'BASIC'
+              ? 'opacity-100 border-2 border-blue-600 shadow-lg ring-2 ring-blue-500/20'
+              : access?.allowed
+              ? 'opacity-60 hover:opacity-90 border border-slate-200 shadow-sm'
+              : 'border border-slate-200 shadow-sm hover:shadow-md'
+          }`}>
+            <div>
+              <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                <span className="text-[11px] font-extrabold text-blue-700 uppercase tracking-wider bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100">
+                  Basic Plan
+                </span>
+                {access?.allowed && access?.tier === 'BASIC' ? (
+                  <div className="flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-600 text-white">CURRENT PLAN</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">ACTIVE</span>
+                  </div>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-700">
+                    STARTER
+                  </span>
+                )}
+              </div>
+
+              <h3 className="text-xl font-black text-slate-900 mt-4 tracking-tight">VEXA Basic</h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Small shops and businesses starting digital billing.
+              </p>
+
+              <div className="mt-4 p-3.5 rounded-2xl bg-slate-100 border border-slate-200">
+                <div className="flex items-baseline space-x-1">
+                  <span className="text-2xl sm:text-3xl font-black text-slate-900">
+                    ₹{billingCycle === 'ANNUAL'
+                      ? Number(statusData?.plans?.basic?.annual_price ?? 1999).toLocaleString('en-IN')
+                      : Number(statusData?.plans?.basic?.monthly_price ?? 199).toLocaleString('en-IN')}
+                  </span>
+                  <span className="text-xs font-bold text-slate-600">
+                    {billingCycle === 'ANNUAL' ? '/ year' : '/ month'}
+                  </span>
+                </div>
+                {billingCycle === 'ANNUAL' ? (
+                  <p className="text-[11px] text-emerald-700 font-bold mt-1">
+                    Save ₹389/yr vs monthly (₹2,388/yr)
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-500 mt-1 font-medium">
+                    Or ₹1,999/year billed annually.
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-5 space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 block">
+                  Basic Inclusions
+                </span>
+                <ul className="space-y-1.5 text-xs text-slate-700 font-medium">
+                  {[
+                    'GST Billing & Invoices',
+                    'Sales and POS Billing',
+                    'Products, Variants & Categories',
+                    'Basic Inventory Management',
+                    'Customer & Supplier Directory',
+                    'Basic Sales & Purchase Reports',
+                    'Barcode Support',
+                    'Single User Access'
+                  ].map((feat) => (
+                    <li key={feat} className="flex items-start space-x-2">
+                      <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-100">
+              {isLifetimeActive ? (
+                <div className="py-2.5 px-4 rounded-xl bg-slate-50 text-slate-500 text-xs font-bold text-center">
+                  Included in Lifetime
+                </div>
+              ) : access?.allowed && access?.tier === 'BASIC' ? (
+                <div className="py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-black flex items-center justify-center space-x-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span>CURRENT PLAN • ACTIVE</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleSubscribeMonthly(billingCycle === 'ANNUAL' ? 'BASIC_ANNUAL' : 'BASIC')}
+                  disabled={processing}
+                  className="w-full py-2 px-3 rounded-xl text-[11px] font-black text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition cursor-pointer flex items-center justify-center space-x-1.5 disabled:opacity-50"
+                >
+                  <span>Start Basic Plan</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* PACKAGE 2: STANDARD (MOST POPULAR) */}
+          <div className={`bg-white rounded-3xl p-5 sm:p-6 transition-all duration-200 flex flex-col justify-between relative overflow-hidden ${
+            access?.allowed && access?.tier === 'STANDARD'
+              ? 'opacity-100 border-2 border-blue-600 shadow-lg ring-2 ring-blue-500/20'
+              : access?.allowed
+              ? 'opacity-60 hover:opacity-90 border border-slate-200 shadow-sm'
+              : 'border-2 border-blue-600 shadow-md hover:shadow-lg'
+          }`}>
+            <div className="absolute top-0 right-0 bg-blue-600 text-white text-[10px] font-black px-3 py-1 rounded-bl-xl tracking-wider uppercase">
+              {access?.allowed && access?.tier === 'STANDARD' ? 'CURRENT PLAN • ACTIVE' : 'MOST POPULAR'}
+            </div>
+
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-extrabold text-blue-700 uppercase tracking-wider bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100">
-                  Starter Plan
-                </span>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black ${
-                  subscription?.status === 'ACTIVE' && Number(subscription.amount) < 900 && !subscription.subscription_plans?.plan_name?.toUpperCase().includes('GROWTH')
-                    ? 'bg-blue-100 text-blue-800 border border-blue-200'
-                    : 'bg-slate-100 text-slate-700'
-                }`}>
-                  {subscription?.status === 'ACTIVE' && Number(subscription.amount) < 900 && !subscription.subscription_plans?.plan_name?.toUpperCase().includes('GROWTH') ? 'ACTIVE' : 'AVAILABLE'}
+                  Standard Plan
                 </span>
               </div>
 
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-4 tracking-tight">
-                VEXA Starter
-              </h2>
-              <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                All essential business management features for sales, billing, inventory, customers, finance and reporting.
+              <h3 className="text-xl font-black text-slate-900 mt-4 tracking-tight">VEXA Standard</h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Growing retail and wholesale businesses.
               </p>
 
-              {/* Price Block: Flat ₹599 / month */}
-              <div className="mt-5 p-4 rounded-2xl bg-blue-50/50 border border-blue-100">
+              <div className="mt-4 p-3.5 rounded-2xl bg-blue-50 border border-blue-200">
                 <div className="flex items-baseline space-x-1">
-                  <span className="text-3xl font-black text-slate-900">₹599</span>
-                  <span className="text-xs font-bold text-blue-700">/ month</span>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-1 font-medium">
-                  Automated monthly recurring billing mandate. Cancel anytime.
-                </p>
-              </div>
-
-              {/* Feature List */}
-              <div className="mt-5 space-y-2.5">
-                <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 block">
-                  Starter Inclusions
-                </span>
-                <ul className="space-y-2 text-xs text-slate-700 font-medium">
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Sales and POS Billing</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Invoices & Proforma Estimates</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Products, Variants & Categories</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Inventory & Stock Management</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Barcodes & Automatic SKU Generation</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>GST & Tax Invoicing</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Customer & Supplier Directory</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Customer Intelligence & CRM</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Customer Payments & Ledgers</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Supplier Payments & Ledgers</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Purchase Orders & Stock Inward</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Sales Returns & Purchase Returns</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Quotations & Estimates</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Payments, Finance & Expense Tracking</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Reports & Financial Analytics</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>WhatsApp Integration & Campaigns</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Employee Management & Roles/Permissions</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Help Center & Support Tickets</span>
-                  </li>
-                </ul>
-
-                <div className="pt-2 border-t border-slate-100">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1.5">
-                    Not Included in Starter
+                  <span className="text-2xl sm:text-3xl font-black text-slate-900">
+                    ₹{billingCycle === 'ANNUAL'
+                      ? Number(statusData?.plans?.standard?.annual_price ?? 3999).toLocaleString('en-IN')
+                      : Number(statusData?.plans?.standard?.monthly_price ?? 399).toLocaleString('en-IN')}
                   </span>
-                  <ul className="space-y-1.5 text-[11px] text-slate-400 font-medium">
-                    <li className="flex items-center space-x-2">
-                      <Minus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>Customer Self-Service Portal</span>
-                    </li>
-                    <li className="flex items-center space-x-2">
-                      <Minus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>Customer Online Shop & QR Shopping</span>
-                    </li>
-                    <li className="flex items-center space-x-2">
-                      <Minus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>Customer Order Management</span>
-                    </li>
-                  </ul>
+                  <span className="text-xs font-bold text-blue-700">
+                    {billingCycle === 'ANNUAL' ? '/ year' : '/ month'}
+                  </span>
                 </div>
-              </div>
-            </div>
-
-            {/* Actions for Starter Plan */}
-            <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => handleSubscribeMonthly('STARTER')}
-                disabled={processing}
-                className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition cursor-pointer shadow-sm flex items-center justify-center space-x-2 disabled:opacity-50"
-              >
-                <CreditCard className="w-4 h-4" />
-                <span>Choose Starter — ₹599/mo</span>
-              </button>
-            </div>
-          </div>
-
-          {/* PACKAGE 2: GROWTH — ₹999/month */}
-          <div className="bg-white rounded-3xl border-2 border-blue-600 p-6 sm:p-7 shadow-lg shadow-blue-500/10 flex flex-col justify-between relative overflow-hidden">
-            {/* MOST POPULAR BADGE */}
-            <div className="absolute top-0 right-0 bg-blue-600 text-white text-[9px] font-black uppercase tracking-wider px-3.5 py-1 rounded-bl-xl shadow-xs">
-              MOST POPULAR
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-blue-800 uppercase tracking-wider bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
-                  Growth Plan
-                </span>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black ${
-                  subscription?.status === 'ACTIVE' && (Number(subscription.amount) >= 900 || subscription.subscription_plans?.plan_name?.toUpperCase().includes('GROWTH'))
-                    ? 'bg-blue-100 text-blue-800 border border-blue-200'
-                    : 'bg-blue-50 text-blue-700'
-                }`}>
-                  {subscription?.status === 'ACTIVE' && (Number(subscription.amount) >= 900 || subscription.subscription_plans?.plan_name?.toUpperCase().includes('GROWTH')) ? 'ACTIVE' : 'UPGRADE'}
-                </span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-4 tracking-tight flex items-center space-x-1.5">
-                <span>VEXA Growth</span>
-                <Sparkles className="w-5 h-5 text-blue-600 fill-blue-100" />
-              </h2>
-              <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                Everything in Starter, plus Customer Self-Service Portal, Online Shop and QR Shopping.
-              </p>
-
-              {/* Price Block: Flat ₹999 / month */}
-              <div className="mt-5 p-4 rounded-2xl bg-blue-50/70 border border-blue-200">
-                <div className="flex items-baseline space-x-1">
-                  <span className="text-3xl font-black text-slate-900">₹999</span>
-                  <span className="text-xs font-bold text-blue-700">/ month</span>
-                </div>
-                <p className="text-[11px] text-blue-900 mt-1 font-medium">
-                  Automated monthly recurring billing mandate. All portal & shop features unlocked.
-                </p>
-              </div>
-
-              {/* Feature List */}
-              <div className="mt-5 space-y-3">
-                <div className="p-2.5 bg-blue-50/50 rounded-xl border border-blue-100 text-xs text-slate-800">
-                  <div className="flex items-center space-x-2 text-blue-800 font-bold mb-0.5">
-                    <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Includes All Starter Plan Features</span>
-                  </div>
-                  <p className="text-[11px] text-slate-600 pl-6 leading-relaxed">
-                    POS billing, GST invoicing, inventory, stock inward, payments, ledgers, finance, reports, CRM, WhatsApp & employee access.
+                {billingCycle === 'ANNUAL' ? (
+                  <p className="text-[11px] text-emerald-700 font-bold mt-1">
+                    Save ₹789/yr vs monthly (₹4,788/yr)
                   </p>
-                </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500 mt-1 font-medium">
+                    Or ₹3,999/year billed annually.
+                  </p>
+                )}
+              </div>
 
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 block mb-2">
-                    Growth Plan Unlocks:
-                  </span>
-                  <ul className="space-y-2 text-xs text-slate-700 font-medium">
-                    <li className="flex items-center space-x-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-                      <span className="font-bold text-slate-900">Customer Self-Service Portal</span>
+              <div className="mt-5 space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 block">
+                  Everything in Basic, Plus:
+                </span>
+                <ul className="space-y-1.5 text-xs text-slate-700 font-medium">
+                  {[
+                    'Advanced POS & GST Invoicing',
+                    'Complete Inventory & Stock Management',
+                    'Barcode & Automatic SKU Generation',
+                    'Customer Intelligence & CRM',
+                    'Customer & Supplier Payments & Ledgers',
+                    'Purchase Orders & Stock Inward',
+                    'Sales & Purchase Returns',
+                    'Quotations & Estimates',
+                    'Expense Management & Advanced Reports',
+                    'Employee Roles & Permissions',
+                    'WhatsApp Utility Notifications'
+                  ].map((feat) => (
+                    <li key={feat} className="flex items-start space-x-2">
+                      <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+                      <span>{feat}</span>
                     </li>
-                    <li className="flex items-center space-x-2.5 pl-6">
-                      <span className="text-slate-600">• Customer Registration & Secure Login</span>
-                    </li>
-                    <li className="flex items-center space-x-2.5 pl-6">
-                      <span className="text-slate-600">• Customer Profile & Account Management</span>
-                    </li>
-                    <li className="flex items-center space-x-2.5 pl-6">
-                      <span className="text-slate-600">• Invoice History & Instant PDF Downloads</span>
-                    </li>
-                    <li className="flex items-center space-x-2.5 pl-6">
-                      <span className="text-slate-600">• Payment History & Downloadable Receipts</span>
-                    </li>
-                    <li className="flex items-center space-x-2.5 pl-6">
-                      <span className="text-slate-600">• Customer Ledger & Outstanding Due Tracking</span>
-                    </li>
-                    <li className="flex items-center space-x-2.5 pl-6">
-                      <span className="text-slate-600">• Quotations & Proforma History View</span>
-                    </li>
-                    <li className="flex items-center space-x-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-                      <span className="font-bold text-slate-900">Online Shop & QR Shopping</span>
-                    </li>
-                    <li className="flex items-center space-x-2.5 pl-6">
-                      <span className="text-slate-600">• Public Online Shop Storefront (/shop/slug)</span>
-                    </li>
-                    <li className="flex items-center space-x-2.5 pl-6">
-                      <span className="text-slate-600">• QR Code Generation for Counter/Tables</span>
-                    </li>
-                    <li className="flex items-center space-x-2.5 pl-6">
-                      <span className="text-slate-600">• Customer Self-Order Submission & Browsing</span>
-                    </li>
-                    <li className="flex items-center space-x-2.5 pl-6">
-                      <span className="text-slate-600">• Live Order Management & Invoice Conversion</span>
-                    </li>
-                  </ul>
-                </div>
+                  ))}
+                </ul>
               </div>
             </div>
 
-            {/* Actions for Growth Plan */}
-            <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => handleSubscribeMonthly('GROWTH')}
-                disabled={processing}
-                className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition cursor-pointer shadow-md shadow-blue-600/25 flex items-center justify-center space-x-2 disabled:opacity-50"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Choose Growth — ₹999/mo</span>
-              </button>
+            <div className="mt-6 pt-4 border-t border-slate-100">
+              {isLifetimeActive ? (
+                <div className="py-2.5 px-4 rounded-xl bg-slate-50 text-slate-500 text-xs font-bold text-center">
+                  Included in Lifetime
+                </div>
+              ) : access?.allowed && access?.tier === 'STANDARD' ? (
+                <div className="py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-black flex items-center justify-center space-x-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span>CURRENT PLAN • ACTIVE</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleSubscribeMonthly(billingCycle === 'ANNUAL' ? 'STANDARD_ANNUAL' : 'STANDARD')}
+                  disabled={processing}
+                  className="w-full py-2 px-3 rounded-xl text-[11px] font-black text-white bg-blue-600 hover:bg-blue-700 transition cursor-pointer shadow-md shadow-blue-600/20 flex items-center justify-center space-x-1.5 disabled:opacity-50"
+                >
+                  <span>Start Standard Plan</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
 
-          {/* PACKAGE 3: LIFETIME — ₹59,999 One-Time */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between relative overflow-hidden">
-            {/* BEST VALUE Badge */}
-            <div className="absolute top-0 right-0 bg-slate-900 text-white text-[9px] font-black uppercase tracking-wider px-3.5 py-1 rounded-bl-xl shadow-xs">
-              BEST VALUE — LIFETIME
+          {/* PACKAGE 3: PREMIUM */}
+          <div className={`bg-white rounded-3xl p-5 sm:p-6 transition-all duration-200 flex flex-col justify-between relative overflow-hidden ${
+            access?.allowed && access?.tier === 'PREMIUM'
+              ? 'opacity-100 border-2 border-indigo-600 shadow-lg ring-2 ring-indigo-500/20'
+              : access?.allowed
+              ? 'opacity-60 hover:opacity-90 border border-slate-200 shadow-sm'
+              : 'border border-indigo-200/80 shadow-sm hover:shadow-md'
+          }`}>
+            <div>
+              <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                <span className="text-[11px] font-extrabold text-indigo-700 uppercase tracking-wider bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100">
+                  Premium Plan
+                </span>
+                {access?.allowed && access?.tier === 'PREMIUM' ? (
+                  <div className="flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white">CURRENT PLAN</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">ACTIVE</span>
+                  </div>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-50 text-indigo-700">
+                    ONLINE STORE
+                  </span>
+                )}
+              </div>
+
+              <h3 className="text-xl font-black text-slate-900 mt-4 tracking-tight">VEXA Premium</h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Businesses that need online customer engagement.
+              </p>
+
+              <div className="mt-4 p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+                <div className="flex items-baseline space-x-1">
+                  <span className="text-2xl sm:text-3xl font-black text-slate-900">
+                    ₹{billingCycle === 'ANNUAL'
+                      ? Number(statusData?.plans?.premium?.annual_price ?? 6999).toLocaleString('en-IN')
+                      : Number(statusData?.plans?.premium?.monthly_price ?? 699).toLocaleString('en-IN')}
+                  </span>
+                  <span className="text-xs font-bold text-indigo-700">
+                    {billingCycle === 'ANNUAL' ? '/ year' : '/ month'}
+                  </span>
+                </div>
+                {billingCycle === 'ANNUAL' ? (
+                  <p className="text-[11px] text-emerald-700 font-bold mt-1">
+                    Save ₹1,389/yr vs monthly (₹8,388/yr)
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-500 mt-1 font-medium">
+                    Or ₹6,999/year billed annually.
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-5 space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-700 block">
+                  Everything in Standard, Plus:
+                </span>
+                <ul className="space-y-1.5 text-xs text-slate-700 font-medium">
+                  {[
+                    'Customer Self-Service Portal',
+                    'Customer Registration & Secure Login',
+                    'Customer Profile & Account Management',
+                    'Invoice History & PDF Downloads',
+                    'Payment History & Receipts',
+                    'Customer Ledger & Outstanding Dues',
+                    'Online Shop Storefront & QR Shopping',
+                    'Customer Order Submission & Management',
+                    'WhatsApp Marketing Campaign Access (Prepaid Wallet / Pay & Use)'
+                  ].map((feat) => (
+                    <li key={feat} className="flex items-start space-x-2">
+                      <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-100">
+              {isLifetimeActive ? (
+                <div className="py-2.5 px-4 rounded-xl bg-slate-50 text-slate-500 text-xs font-bold text-center">
+                  Included in Lifetime
+                </div>
+              ) : access?.allowed && access?.tier === 'PREMIUM' ? (
+                <div className="py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-black flex items-center justify-center space-x-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span>CURRENT PLAN • ACTIVE</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleSubscribeMonthly(billingCycle === 'ANNUAL' ? 'PREMIUM_ANNUAL' : 'PREMIUM')}
+                  disabled={processing}
+                  className="w-full py-2 px-3 rounded-xl text-[11px] font-black text-white bg-indigo-600 hover:bg-indigo-700 transition cursor-pointer shadow-md shadow-indigo-600/20 flex items-center justify-center space-x-1.5 disabled:opacity-50"
+                >
+                  <span>Start Premium Plan</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* PACKAGE 4: LIFETIME (BEST VALUE — LIFETIME) */}
+          <div className={`bg-white rounded-3xl p-5 sm:p-6 transition-all duration-200 flex flex-col justify-between relative overflow-hidden ${
+            isLifetimeActive
+              ? 'opacity-100 border-2 border-slate-900 shadow-lg ring-2 ring-slate-900/20'
+              : access?.allowed
+              ? 'opacity-60 hover:opacity-90 border border-slate-200 shadow-sm'
+              : 'border border-slate-300 shadow-md hover:shadow-lg'
+          }`}>
+            <div className="absolute top-0 right-0 bg-slate-900 text-white text-[10px] font-black px-3 py-1 rounded-bl-xl tracking-wider uppercase">
+              {isLifetimeActive ? 'CURRENT PLAN • LIFETIME ACTIVE' : 'BEST VALUE — LIFETIME'}
             </div>
 
             <div>
               <div className="flex items-center space-x-1.5 text-blue-700 font-extrabold text-xs uppercase tracking-wider">
                 <Crown className="w-4 h-4 text-blue-600" />
-                <span>All-Inclusive Lifetime</span>
+                <span>Lifetime Ownership</span>
               </div>
 
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-4 tracking-tight">
-                VEXA Lifetime
-              </h2>
-              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                Everything in Growth with lifetime software access, including one year of free custom domain and server hosting.
+              <h3 className="text-xl font-black text-slate-900 mt-4 tracking-tight">VEXA Lifetime</h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                Businesses looking for long-term software ownership.
               </p>
 
-              {/* Price Block: Flat ₹59,999 One-Time */}
-              <div className="mt-5 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <div className="mt-4 p-3.5 rounded-2xl bg-slate-100 border border-slate-200">
                 <div className="flex items-baseline space-x-1.5">
-                  <span className="text-3xl font-black text-slate-900">₹59,999</span>
-                  <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wide">One-Time Payment</span>
+                  <span className="text-2xl sm:text-3xl font-black text-slate-900">₹19,999</span>
+                  <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wide">One-Time</span>
                 </div>
                 <p className="text-[11px] text-slate-600 font-medium mt-1">
-                  Pay once for perpetual software entitlement. Zero monthly software fees forever.
+                  Lifetime software licence. Zero monthly software fees.
                 </p>
               </div>
 
-              {/* Inclusions Overview */}
-              <div className="mt-5 space-y-3">
-                <div className="p-2.5 bg-blue-50/40 rounded-xl border border-blue-100 text-xs text-slate-800">
-                  <div className="flex items-center space-x-2 text-blue-700 font-bold mb-0.5">
-                    <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Includes All Growth Plan Features</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 pl-6 leading-relaxed">
-                    All core billing, customer portal, online shop, QR shopping, order management, and future updates.
-                  </p>
-                </div>
-
-                <ul className="space-y-2 text-xs text-slate-700 font-medium">
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span className="font-bold text-slate-900">Lifetime Software Entitlement</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Customer Self-Service Portal Included</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Online Shop Storefront & QR Shopping Included</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Customer Order Submission & Management Included</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span className="font-bold text-slate-900">Custom Business Domain (1st Year Free)</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span className="font-bold text-slate-900">Dedicated Server Hosting (1st Year Free)</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Initial Domain & Hosting Setup Assistance</span>
-                  </li>
-                  <li className="flex items-center space-x-2.5">
-                    <Check className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>Lifetime Technical Support & Software Maintenance</span>
-                  </li>
+              <div className="mt-5 space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 block">
+                  Everything in Premium, Plus:
+                </span>
+                <ul className="space-y-1.5 text-xs text-slate-700 font-medium">
+                  {[
+                    'Lifetime Software Entitlement',
+                    'Future eligible software updates',
+                    'Custom Business Domain Setup (Billed Separately)',
+                    'Server Hosting Setup (Billed Separately)',
+                    'Initial Domain & Hosting Setup Assistance',
+                    'Lifetime Support per published terms'
+                  ].map((feat) => (
+                    <li key={feat} className="flex items-start space-x-2">
+                      <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
                 </ul>
 
-                {/* Clear Renewal Condition Notice */}
-                <div className="p-3 bg-blue-50/50 border border-blue-100 rounded-xl text-[11px] text-slate-700 leading-relaxed">
-                  <p className="font-bold text-blue-950 flex items-center gap-1.5 mb-1">
-                    <AlertCircle className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                    <span>Important Hosting & Domain Terms:</span>
-                  </p>
-                  Custom domain name and server hosting infrastructure are free for the first year. After the first year, standard third-party domain and server renewal charges apply. The core VEXA Invoice software license remains free for life with zero recurring software fees.
+                <div className="mt-3 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-[10.5px] text-amber-900 leading-relaxed">
+                  <strong>Important:</strong> Server hosting and custom domain are not included for free and are billed separately based on your selected server and domain pricing. Lifetime refers to the software licence only.
                 </div>
               </div>
             </div>
 
-            {/* Actions for Lifetime Plan */}
             <div className="mt-6 pt-4 border-t border-slate-100">
               {isLifetimeActive ? (
-                <div className="py-3 px-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-black flex items-center justify-center space-x-2">
+                <div className="py-2.5 px-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-black flex items-center justify-center space-x-2">
                   <CheckCircle2 className="w-4 h-4 text-blue-600" />
                   <span>Lifetime Active — No Renewal</span>
                 </div>
@@ -917,7 +994,7 @@ function SubscriptionBillingContent() {
                   type="button"
                   onClick={openContactSales}
                   disabled={processing}
-                  className="w-full py-3 px-4 rounded-xl text-xs font-black text-white bg-blue-600 hover:bg-blue-700 transition cursor-pointer shadow-md shadow-blue-600/20 flex items-center justify-center space-x-2 disabled:opacity-50"
+                  className="w-full py-2 px-3 rounded-xl text-[11px] font-black text-white bg-slate-900 hover:bg-slate-800 transition cursor-pointer shadow-md flex items-center justify-center space-x-1.5 disabled:opacity-50"
                 >
                   <Phone className="w-4 h-4" />
                   <span>Contact Sales</span>
@@ -964,13 +1041,21 @@ function SubscriptionBillingContent() {
                   {relevantHistory.map((tx) => (
                     <tr key={tx.id} className="hover:bg-slate-50/80 transition">
                       <td className="py-3 px-3 text-slate-700 font-semibold whitespace-nowrap">
-                        {formatDate(tx.received_at || tx.created_at)}
+                        {formatDate(tx.paid_at || tx.verified_at || tx.received_at || tx.created_at || tx.createdAt || tx.date || tx.payment_date || tx.updated_at)}
                       </td>
                       <td className="py-3 px-3 text-slate-900 font-bold whitespace-nowrap">
                         {tx.payment_type === 'ONE_TIME_LICENSE' ? (
-                          <span className="text-blue-700 font-extrabold">VEXA Invoice Lifetime</span>
+                          <span className="text-blue-700 font-extrabold">VEXA Lifetime</span>
                         ) : (
-                          <span>VEXA Invoice Monthly</span>
+                          <span>
+                            {(() => {
+                              const amt = Number(tx.amount || 0);
+                              if (amt === 699 || amt === 6999 || amt === 3) return 'VEXA Premium';
+                              if (amt === 399 || amt === 3999 || amt === 2) return 'VEXA Standard';
+                              if (amt === 199 || amt === 1999 || amt === 1) return 'VEXA Basic';
+                              return tx.plan_name || 'VEXA Subscription';
+                            })()}
+                          </span>
                         )}
                       </td>
                       <td className="py-3 px-3 font-mono text-slate-900 font-bold whitespace-nowrap">
@@ -1246,6 +1331,79 @@ function SubscriptionBillingContent() {
                   {processing ? 'Cancelling...' : 'Confirm Cancellation'}
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+        {/* ACTIVE SUBSCRIPTION ALERT MODAL */}
+        {activeSubAlertModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150">
+            <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 sm:p-7 shadow-2xl relative animate-in zoom-in-95 duration-150">
+              <button
+                type="button"
+                onClick={() => setActiveSubAlertModal(false)}
+                className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="text-center space-y-2.5">
+                <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-emerald-50 text-emerald-600 border border-emerald-200">
+                  <CheckCircle2 className="w-7 h-7" />
+                </div>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800">
+                  Subscription Status: ACTIVE
+                </span>
+                <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                  Your {access?.tier ? `VEXA ${access.tier}` : 'Subscription'} Plan Is Active!
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  You are currently subscribed to <strong>{subscription?.subscription_plans?.plan_name || `VEXA ${access?.tier || 'Plan'}`}</strong>. Please continue using your current plan until it expires.
+                </p>
+              </div>
+
+              <div className="mt-5 bg-slate-50 rounded-2xl border border-slate-200/80 p-4 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 font-semibold">Current Plan</span>
+                  <span className="font-black text-slate-900">
+                    {subscription?.subscription_plans?.plan_name || `VEXA ${access?.tier || ''}`}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 font-semibold">Start Date</span>
+                  <span className="font-bold text-slate-800">
+                    {formatDate(subscription?.current_period_start || subscription?.created_at)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 font-semibold">
+                    {isLifetimeActive ? 'Validity' : 'Expiry / Next Renewal'}
+                  </span>
+                  <span className="font-bold text-slate-800">
+                    {isLifetimeActive ? 'LIFETIME ACTIVE' : formatDate(subscription?.current_period_end)}
+                  </span>
+                </div>
+                {!isLifetimeActive && access?.daysRemaining !== undefined && access?.daysRemaining !== null && (
+                  <div className="flex items-center justify-between border-t border-slate-200/70 pt-2">
+                    <span className="text-slate-500 font-semibold">Remaining Days</span>
+                    <span className="font-black text-emerald-700">
+                      {access.daysRemaining} days remaining
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <p className="text-[11px] text-slate-500 text-center mt-4 leading-relaxed">
+                You can renew or change your subscription after your current plan expires.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setActiveSubAlertModal(false)}
+                className="mt-5 w-full py-3 px-4 rounded-xl text-xs font-black text-white bg-slate-900 hover:bg-slate-800 transition cursor-pointer shadow-md"
+              >
+                Okay, Got It
+              </button>
             </div>
           </div>
         )}

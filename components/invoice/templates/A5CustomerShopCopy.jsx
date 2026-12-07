@@ -111,6 +111,11 @@ function SingleCopy({ copyTitle, sale, business, user }) {
   };
 
   const paymentTermsText = formatPaymentTerms(rawPaymentMethod);
+  const isCreditSale = String(rawPaymentMethod).toUpperCase() === 'CREDIT';
+  const paidAmount = isCreditSale ? 0 : Number(sale?.paidAmount !== undefined ? sale.paidAmount : (sale?.paid_amount !== undefined ? sale.paid_amount : grandTotal));
+  const balanceDue = isCreditSale 
+    ? Number(sale?.balanceAmount !== undefined ? sale.balanceAmount : (sale?.balance_amount !== undefined ? sale.balance_amount : grandTotal))
+    : Math.max(0, grandTotal - paidAmount);
   const amountInWords = grandTotal > 0 ? numberToWordsINR(grandTotal) : '';
 
   const businessName = business?.business_name || business?.name || '';
@@ -256,6 +261,12 @@ function SingleCopy({ copyTitle, sale, business, user }) {
               <span>Grand Total:</span>
               <span>₹{grandTotal.toFixed(2)}</span>
             </div>
+            {isCreditSale && (
+              <div className="flex justify-between text-[9px] font-bold text-red-700 mt-0.5">
+                <span>Credit Due:</span>
+                <span>₹{balanceDue.toFixed(2)}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

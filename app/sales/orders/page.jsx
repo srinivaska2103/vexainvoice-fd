@@ -227,7 +227,7 @@ export default function CustomerOrdersPage() {
                   Customer Orders Module is Locked
                 </h2>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  The Customer Orders module, public shop catalogue, and shop QR generation require the <strong className="text-slate-900">₹59,999 Lifetime Plan</strong>. Unlock it once to get lifetime permanent access with zero recurring fees.
+                  The Customer Orders module, public shop catalogue, and shop QR generation require the <strong className="text-slate-900">VEXA Premium Plan (₹699/mo)</strong> or <strong className="text-slate-900">₹19,999 Lifetime Plan</strong>.
                 </p>
               </div>
 
@@ -236,7 +236,7 @@ export default function CustomerOrdersPage() {
                   href="/settings/subscription"
                   className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl text-xs font-black shadow-md shadow-indigo-600/25 transition flex items-center space-x-2"
                 >
-                  <span>Unlock Lifetime Access — ₹59,999</span>
+                  <span>Upgrade Plan — Starting ₹699/mo</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link

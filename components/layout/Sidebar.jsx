@@ -52,6 +52,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { getRoleDashboard, getRolePath } from '@/lib/permissions';
+import { resolveCurrentPlanTier, getRequiredPlanForRoute, hasPlanAccess } from '@/lib/entitlements';
+import PlanUpgradeModal from '@/components/subscription/PlanUpgradeModal';
+import { subscriptionService } from '@/services/subscriptionService';
+import { useAuthStore } from '@/store/useAuthStore';
 import { cn } from '@/lib/utils';
 
 // Reliable Navigation Configuration Structure
@@ -190,10 +194,38 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
     (business?.subscription_status === 'PENDING' && business?.license_status !== 'ACTIVE')
   );
 
-  // Tier check: STARTER plan cannot access Growth/Lifetime modules (Customer Orders, Self-Shopping)
-  const isStarterTier = (business?.subscription_tier === 'STARTER' || !business?.subscription_tier) &&
-    business?.self_shopping_status !== 'LIFETIME_ACTIVE' &&
-    business?.self_shopping_status !== 'GROWTH_ACTIVE';
+  // Tier check using centralized entitlement helper
+  const currentPlanTier = resolveCurrentPlanTier(business);
+  const updateBusiness = useAuthStore((state) => state.updateBusiness);
+
+  // Authoritatively sync subscription tier from backend on mount
+  useEffect(() => {
+    if (!business?.id) return;
+    let active = true;
+    subscriptionService.getMyStatus()
+      .then((res) => {
+        if (!active) return;
+        const sData = res?.data || res;
+        if (sData?.access || sData?.access_policy) {
+          const resolvedTier = sData.access?.tier || sData.access_policy?.access_tier || 'BASIC';
+          const resolvedAllowed = sData.access?.allowed ?? sData.access_policy?.can_access_application ?? true;
+          updateBusiness({
+            subscription_status: sData.company?.subscription_status || business.subscription_status,
+            license_status: sData.company?.license_status || business.license_status,
+            self_shopping_status: sData.company?.self_shopping_status || business.self_shopping_status,
+            subscription_tier: resolvedTier,
+            subscription_allowed: resolvedAllowed
+          });
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [business?.id]);
+  const [upgradeModal, setUpgradeModal] = useState({
+    isOpen: false,
+    requiredPlan: 'STANDARD',
+    featureName: ''
+  });
 
   // Active expanded dropdown group (single accordion)
   const [activeGroup, setActiveGroup] = useState(null);
@@ -334,6 +366,9 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
                 <span className="text-[10px] text-blue-600 font-extrabold tracking-wider uppercase truncate">
                   {business?.business_type || 'GARMENT_TEXTILE'}
                 </span>
+                <span className="mt-0.5 inline-flex items-center w-fit px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-blue-500/20 text-blue-300 max-lg:bg-blue-50 max-lg:text-blue-700 border border-blue-500/30 max-lg:border-blue-200">
+                  {currentPlanTier === 'RESTRICTED' ? 'No Active Plan' : `VEXA ${currentPlanTier}`}
+                </span>
               </div>
             )}
           </Link>
@@ -453,8 +488,9 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
                             {visibleChildren.map((child) => {
                               const rolePrefixedChildHref = getRolePath(role, userRoleSlug, child.href);
                               const isChildRestricted = isSubRestricted && !isAllowedDuringRestricted(child.href);
-                              const isCustomerOrdersLocked = child.href === '/sales/orders' && isStarterTier;
-                              const isChildLocked = isChildRestricted || isCustomerOrdersLocked;
+                              const requiredPlan = getRequiredPlanForRoute(child.href);
+                              const isPlanLocked = !hasPlanAccess(currentPlanTier, requiredPlan);
+                              const isChildLocked = isChildRestricted || isPlanLocked;
                               const targetChildHref = isChildLocked
                                 ? getRolePath(role, userRoleSlug, 'settings/subscription')
                                 : rolePrefixedChildHref;
@@ -465,10 +501,16 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
                                 <Link
                                   key={child.name}
                                   href={child.href === '/sales/new' ? '/sales/quick' : targetChildHref}
-                                  target={child.href === '/sales/new' ? '_blank' : undefined}
-                                  rel={child.href === '/sales/new' ? 'noopener noreferrer' : undefined}
                                   data-active={isActive ? "true" : "false"}
-                                  onClick={() => {
+                                  onClick={(e) => {
+                                    if (isPlanLocked && !isChildRestricted) {
+                                      e.preventDefault();
+                                      setUpgradeModal({
+                                        isOpen: true,
+                                        requiredPlan,
+                                        featureName: child.name
+                                      });
+                                    }
                                     if (setIsMobileOpen) setIsMobileOpen(false);
                                     // Keep parent expanded when clicking child
                                     setActiveGroup(item.key);
@@ -497,9 +539,9 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
 
                                   {isChildLocked && (
                                     <span className="flex items-center space-x-1 shrink-0 ml-1">
-                                      {isCustomerOrdersLocked && !isChildRestricted && (
+                                      {isPlanLocked && !isChildRestricted && (
                                         <span className="text-[9px] font-bold text-blue-600 bg-blue-100 px-1.5 py-0.5 rounded border border-blue-200">
-                                          Growth
+                                          {requiredPlan === 'PREMIUM' ? 'Premium' : 'Upgrade'}
                                         </span>
                                       )}
                                       {isChildRestricted && (
@@ -592,6 +634,12 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
           </button>
         </div>
       </aside>
+      <PlanUpgradeModal
+        isOpen={upgradeModal.isOpen}
+        onClose={() => setUpgradeModal((prev) => ({ ...prev, isOpen: false }))}
+        requiredPlan={upgradeModal.requiredPlan}
+        featureName={upgradeModal.featureName}
+      />
     </>
   );
 }

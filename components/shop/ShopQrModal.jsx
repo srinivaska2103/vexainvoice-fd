@@ -159,20 +159,20 @@ export default function ShopQrModal({ isOpen, onClose, shopSlug, businessName })
             </div>
             <div>
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-800 border border-amber-200 mb-1.5">
-                GROWTH PLAN REQUIRED
+                PREMIUM PLAN REQUIRED
               </span>
               <h4 className="text-sm font-black text-slate-900">
-                Unlock with VEXA Growth Plan
+                Unlock with VEXA Premium Plan
               </h4>
               <p className="text-xs text-slate-600 mt-1 max-w-sm mx-auto leading-relaxed">
-                Customer Shop QR code generation, live digital catalogue, and public self-shopping ordering are exclusively available on the <span className="font-bold text-slate-900">Growth Plan</span>. Upgrade to unlock this feature.
+                Customer Shop QR code generation, live digital catalogue, and public self-shopping ordering are exclusively available on the <span className="font-bold text-slate-900">Premium Plan</span>. Upgrade to unlock this feature.
               </p>
             </div>
 
             <div className="p-3 bg-white/80 rounded-xl border border-amber-200 text-left flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase font-black text-amber-700 tracking-wider">Growth Plan</span>
-                <p className="text-xs font-bold text-slate-900">₹999 <span className="text-[10px] text-slate-500 font-normal">/ month</span></p>
+                <span className="text-[10px] uppercase font-black text-amber-700 tracking-wider">Premium Plan</span>
+                <p className="text-xs font-bold text-slate-900">₹699 <span className="text-[10px] text-slate-500 font-normal">/ month</span></p>
               </div>
               <Link
                 href="/settings/subscription"

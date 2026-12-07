@@ -1359,11 +1359,10 @@ export default function CustomerShopCataloguePage() {
                         <div className="flex items-baseline justify-between gap-1 flex-wrap">
                           <div>
                             <span className="text-[9px] uppercase font-bold text-slate-400 block leading-tight">
-                              Purchase Price
+                              Price
                             </span>
                             <div className="text-sm sm:text-base md:text-lg font-black text-slate-900 tracking-tight">
                               ₹{displayPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                              <span className="text-[10px] font-bold text-slate-400 ml-0.5">/{prod.unit}</span>
                             </div>
                           </div>
 

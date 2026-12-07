@@ -105,6 +105,11 @@ export default function Thermal80mm({ sale, business, user }) {
   };
 
   const paymentText = formatPayment(rawPaymentMethod);
+  const isCreditSale = String(rawPaymentMethod).toUpperCase() === 'CREDIT';
+  const paidAmount = isCreditSale ? 0 : Number(sale?.paidAmount !== undefined ? sale.paidAmount : (sale?.paid_amount !== undefined ? sale.paid_amount : grandTotal));
+  const balanceDue = isCreditSale 
+    ? Number(sale?.balanceAmount !== undefined ? sale.balanceAmount : (sale?.balance_amount !== undefined ? sale.balance_amount : grandTotal))
+    : Math.max(0, grandTotal - paidAmount);
   const amountInWords = grandTotal > 0 ? numberToWordsINR(grandTotal) : '';
 
   const businessName = business?.business_name || business?.name || 'VEXA Store';
@@ -242,6 +247,12 @@ export default function Thermal80mm({ sale, business, user }) {
           <span>GRAND TOTAL:</span>
           <span>₹{grandTotal.toFixed(2)}</span>
         </div>
+        {isCreditSale && (
+          <div className="flex justify-between text-[10px] font-bold text-black mt-0.5">
+            <span>CREDIT DUE:</span>
+            <span>₹{balanceDue.toFixed(2)}</span>
+          </div>
+        )}
       </div>
 
       {amountInWords && (

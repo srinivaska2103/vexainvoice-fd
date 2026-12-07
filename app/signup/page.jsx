@@ -155,12 +155,12 @@ export default function SignupPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* 1. Company Name */}
               <Input
                 label="Company Name *"
-                placeholder="e.g. Mayuri Saree"
+                placeholder="Enter your business name"
                 icon={Building}
                 error={errors.business_name?.message}
                 {...register('business_name')}
@@ -234,12 +234,42 @@ export default function SignupPage() {
               </div>
             </div>
 
+            <div className="flex items-start space-x-2.5 pt-1">
+              <input
+                id="termsAccepted"
+                type="checkbox"
+                required
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+              />
+              <label htmlFor="termsAccepted" className="text-xs text-slate-600 leading-relaxed cursor-pointer">
+                I agree to the{' '}
+                <a
+                  href="https://vexainvoice.vexatech.in/terms-of-service"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-blue-600 hover:underline"
+                >
+                  Terms of Service
+                </a>{' '}
+                and{' '}
+                <a
+                  href="https://vexainvoice.vexatech.in/privacy-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-blue-600 hover:underline"
+                >
+                  Privacy Policy
+                </a>
+                .
+              </label>
+            </div>
+
             <Button
               type="submit"
               className="w-full h-11 text-sm font-bold shadow-lg shadow-blue-500/25 mt-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl transition-all duration-200 active:scale-[0.99]"
               isLoading={isLoading}
             >
-              Create Account
+              Create Account & Verify OTP
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </form>

@@ -28,7 +28,7 @@ export function DashboardLayout({ children }) {
 
   const mobileTabs = [
     { name: 'Home', href: homeHref, icon: LayoutDashboard },
-    { name: 'Sale', href: '/sales/new', icon: ShoppingCart },
+    { name: 'Sale', href: '/sales/quick', icon: ShoppingCart },
     { name: 'Stock', href: '/stock', icon: Boxes },
     { name: 'Customers', href: '/crm/customers', icon: Users },
   ];

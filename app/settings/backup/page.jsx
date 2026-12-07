@@ -19,6 +19,7 @@ export default function BackupRestorePage() {
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [selectedBackupData, setSelectedBackupData] = useState(null);
   const [selectedFileName, setSelectedFileName] = useState('');
+  const [restoreMode, setRestoreMode] = useState('PRODUCTS_ONLY'); // 'PRODUCTS_ONLY' | 'FULL'
 
   // Revert State
   const [revertInfo, setRevertInfo] = useState({ exists: false });
@@ -193,8 +194,15 @@ export default function BackupRestorePage() {
     if (!selectedBackupData) return;
     setIsRestoring(true);
     try {
-      await api.post('/backup/restore', selectedBackupData);
-      toastSuccess('Database restored successfully! Reloading system...');
+      const payload = {
+        ...selectedBackupData,
+        mode: restoreMode
+      };
+      const res = await api.post('/backup/restore', payload);
+      const msg = restoreMode === 'PRODUCTS_ONLY'
+        ? 'Products and inventory added successfully from Excel file! Reloading...'
+        : 'Database restored successfully! Reloading system...';
+      toastSuccess(msg);
       setIsConfirmModalOpen(false);
       setTimeout(() => {
         window.location.reload();
@@ -471,25 +479,92 @@ export default function BackupRestorePage() {
         <Modal
           isOpen={isConfirmModalOpen}
           onClose={() => setIsConfirmModalOpen(false)}
-          title="Confirm Database Restore"
-          maxWidth="max-w-md"
+          title="Restore / Import From Excel"
+          maxWidth="max-w-lg"
         >
           <div className="space-y-4 p-1">
-            <div className="flex items-center space-x-3 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800">
-              <ShieldAlert className="w-6 h-6 shrink-0 text-rose-600" />
-              <div>
-                <p className="font-extrabold text-xs">Overwrite Warning</p>
-                <p className="text-[11px] mt-0.5">
-                  Are you sure you want to restore database from <span className="font-bold font-mono">{selectedFileName}</span>?
+            {selectedBackupData && (
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
+                <p className="text-slate-500 text-[10px] font-bold uppercase">Selected File</p>
+                <p className="font-bold text-slate-800 flex items-center space-x-1.5">
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                  <span>{selectedFileName}</span>
                 </p>
+              </div>
+            )}
+
+            {/* RESTORE MODE SELECTOR */}
+            <div className="space-y-2">
+              <label className="text-xs font-black uppercase tracking-wider text-slate-700 block">
+                Choose Import / Restore Action:
+              </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* OPTION 1: PRODUCTS ONLY (RECOMMENDED) */}
+                <div
+                  onClick={() => setRestoreMode('PRODUCTS_ONLY')}
+                  className={`p-3.5 rounded-2xl border-2 transition cursor-pointer flex flex-col justify-between ${
+                    restoreMode === 'PRODUCTS_ONLY'
+                      ? 'border-emerald-600 bg-emerald-50/50 shadow-xs'
+                      : 'border-slate-200 bg-white hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-900">Add Products Data Only</span>
+                      {restoreMode === 'PRODUCTS_ONLY' && (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-snug">
+                      Imports/updates only products, categories, variants, and stock. <strong className="text-emerald-700 font-bold">Keeps all existing sales, invoices, and customers safe.</strong>
+                    </p>
+                  </div>
+                  <span className="mt-2 text-[9px] font-black uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 self-start">
+                    Recommended
+                  </span>
+                </div>
+
+                {/* OPTION 2: FULL RESTORE */}
+                <div
+                  onClick={() => setRestoreMode('FULL')}
+                  className={`p-3.5 rounded-2xl border-2 transition cursor-pointer flex flex-col justify-between ${
+                    restoreMode === 'FULL'
+                      ? 'border-rose-600 bg-rose-50/50 shadow-xs'
+                      : 'border-slate-200 bg-white hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-900">Full Database Restore</span>
+                      {restoreMode === 'FULL' && (
+                        <CheckCircle2 className="w-4 h-4 text-rose-600" />
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-snug">
+                      Overwrites the entire business database with all sheets in the Excel workbook.
+                    </p>
+                  </div>
+                  <span className="mt-2 text-[9px] font-black uppercase px-2 py-0.5 rounded bg-rose-100 text-rose-800 self-start">
+                    Full Overwrite
+                  </span>
+                </div>
               </div>
             </div>
 
-            {selectedBackupData && (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
-                <p className="text-slate-500 text-[10px] font-bold uppercase">Backup Selected</p>
-                <p className="font-bold text-slate-800">File Name: {selectedFileName}</p>
-                <p className="text-slate-600 font-medium">Format: Excel (.xlsx) Workbook</p>
+            {restoreMode === 'FULL' ? (
+              <div className="flex items-center space-x-3 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs">
+                <ShieldAlert className="w-5 h-5 shrink-0 text-rose-600" />
+                <p>
+                  <strong>Warning:</strong> Full restore replaces all transactions, customer ledgers, and sales in your database with the backup file data.
+                </p>
+              </div>
+            ) : (
+              <div className="flex items-center space-x-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs">
+                <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
+                <p>
+                  Your existing sales transactions, bills, and customers will <strong>not be deleted</strong>. Only product catalog and stock will be updated.
+                </p>
               </div>
             )}
 
@@ -501,15 +576,15 @@ export default function BackupRestorePage() {
                 type="button"
                 onClick={handleConfirmRestore}
                 disabled={isRestoring}
-                className="bg-rose-600 hover:bg-rose-700 text-white font-bold"
+                className={restoreMode === 'PRODUCTS_ONLY' ? 'bg-emerald-600 hover:bg-emerald-700 text-white font-bold' : 'bg-rose-600 hover:bg-rose-700 text-white font-bold'}
               >
                 {isRestoring ? (
                   <>
                     <Spinner size="sm" className="text-white mr-2" />
-                    <span>Restoring...</span>
+                    <span>Processing...</span>
                   </>
                 ) : (
-                  <span>Yes, Restore Database</span>
+                  <span>{restoreMode === 'PRODUCTS_ONLY' ? 'Add Products Only' : 'Yes, Full Restore'}</span>
                 )}
               </Button>
             </div>

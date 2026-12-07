@@ -32,6 +32,7 @@ import CameraBarcodeScannerModal from '@/components/CameraBarcodeScannerModal';
 import { Modal } from '@/components/ui/Modal';
 import { masterService } from '@/services/masterService';
 import { productService } from '@/services/productService';
+import { supplierService } from '@/services/supplierService';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/context/ToastContext';
 
@@ -50,6 +51,7 @@ function NewProductContent() {
   // Master Data State
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
   const [colors, setColors] = useState([]);
   const [sizes, setSizes] = useState([]);
   const [isLoadingMasters, setIsLoadingMasters] = useState(true);
@@ -58,13 +60,19 @@ function NewProductContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [createdProductDetails, setCreatedProductDetails] = useState(null);
 
   // Step 1 & 2: Basic Info & Base Pricing
   const [basicData, setBasicData] = useState({
     name: '',
     category_id: '',
     brand_id: '',
+    supplier_id: '',
+    supplier_name: '',
+    supplier_price: '',
     unit: 'PCS',
+    pieces_per_unit: '1',
+    supplier_purchase_qty: '',
     hsn_code: '',
     gst_percentage: '5',
     sku: '',
@@ -72,6 +80,7 @@ function NewProductContent() {
     description: '',
 
     // Pricing & Stock
+    mrp: '',
     purchase_price: '',
     retail_price: '',
     wholesale_price: '',
@@ -89,6 +98,7 @@ function NewProductContent() {
     size_id: '',
     sku: '',
     barcode: '',
+    mrp: '',
     purchase_price: '',
     retail_price: '',
     wholesale_price: '',
@@ -100,8 +110,9 @@ function NewProductContent() {
   const [variantsList, setVariantsList] = useState([]);
 
   // Inline Quick Modals & Bulk Matrix State
-  const [quickModalType, setQuickModalType] = useState(null); // 'brand' | 'color' | 'size' | 'bulk' | null
+  const [quickModalType, setQuickModalType] = useState(null); // 'category' | 'brand' | 'supplier' | 'color' | 'size' | 'bulk' | null
   const [quickName, setQuickName] = useState('');
+  const [quickPhone, setQuickPhone] = useState('');
   const [quickHexCode, setQuickHexCode] = useState('#3b82f6');
   const [quickSortOrder, setQuickSortOrder] = useState(0);
   const [quickSaving, setQuickSaving] = useState(false);
@@ -126,22 +137,25 @@ function NewProductContent() {
   const fetchMasters = async () => {
     setIsLoadingMasters(true);
     try {
-      const [catRes, brandRes, colorRes, sizeRes] = await Promise.all([
+      const [catRes, brandRes, colorRes, sizeRes, supRes] = await Promise.all([
         masterService.getCategories(),
         masterService.getBrands(),
         masterService.getColors(),
-        masterService.getSizes()
+        masterService.getSizes(),
+        supplierService.getSuppliers().catch(() => ({ data: [] }))
       ]);
 
       const catList = catRes?.data || catRes || [];
       const brandList = brandRes?.data || brandRes || [];
       const colorList = colorRes?.data || colorRes || [];
       const sizeList = sizeRes?.data || sizeRes || [];
+      const supList = supRes?.data || supRes || [];
 
       setCategories(catList);
       setBrands(brandList);
       setColors(colorList);
       setSizes(sizeList);
+      setSuppliers(Array.isArray(supList) ? supList : (supList.suppliers || []));
 
       if (catList.length > 0 && !basicData.category_id) {
         setBasicData((prev) => ({ ...prev, category_id: catList[0].id }));
@@ -164,12 +178,13 @@ function NewProductContent() {
   useEffect(() => {
     setSingleVariant((prev) => ({
       ...prev,
+      mrp: basicData.mrp || prev.mrp,
       purchase_price: basicData.purchase_price || prev.purchase_price,
       retail_price: basicData.retail_price || prev.retail_price,
       wholesale_price: basicData.wholesale_price || prev.wholesale_price,
       dealer_price: basicData.dealer_price || prev.dealer_price
     }));
-  }, [basicData.purchase_price, basicData.retail_price, basicData.wholesale_price, basicData.dealer_price]);
+  }, [basicData.mrp, basicData.purchase_price, basicData.retail_price, basicData.wholesale_price, basicData.dealer_price]);
 
   // Handle Quick Master Attribute Creation (+ Add Brand, + Add Color, + Add Size)
   const handleQuickCreateAttribute = async (e) => {
@@ -194,6 +209,21 @@ function NewProductContent() {
         await fetchMasters();
         if (newBrand?.id) {
           setBasicData((prev) => ({ ...prev, brand_id: newBrand.id }));
+        }
+      } else if (quickModalType === 'supplier') {
+        const res = await supplierService.createSupplier({
+          name: quickName.trim(),
+          phone: quickPhone.trim() || undefined,
+          is_active: true
+        });
+        const newSupplier = res?.data || res;
+        await fetchMasters();
+        if (newSupplier?.id) {
+          setBasicData((prev) => ({
+            ...prev,
+            supplier_id: newSupplier.id,
+            supplier_name: newSupplier.name
+          }));
         }
       } else if (quickModalType === 'color') {
         const res = await masterService.createColor({ name: quickName.trim(), hex_code: quickHexCode });
@@ -291,7 +321,8 @@ function NewProductContent() {
       size_name: selectedSizeObj?.name || 'N/A',
       sku: autoSku,
       barcode: singleVariant.barcode.trim() || autoSku,
-      purchase_price: parseFloat(singleVariant.purchase_price || basicData.purchase_price || 0),
+      mrp: parseFloat(singleVariant.mrp || basicData.mrp || 0),
+      purchase_price: parseFloat(singleVariant.purchase_price || basicData.purchase_price || basicData.supplier_price || 0),
       retail_price: parseFloat(singleVariant.retail_price || basicData.retail_price || 0),
       wholesale_price: parseFloat(singleVariant.wholesale_price || basicData.wholesale_price || 0),
       dealer_price: parseFloat(singleVariant.dealer_price || basicData.dealer_price || 0),
@@ -306,7 +337,8 @@ function NewProductContent() {
       size_id: '',
       sku: '',
       barcode: '',
-      purchase_price: basicData.purchase_price,
+      mrp: basicData.mrp,
+      purchase_price: basicData.purchase_price || basicData.supplier_price,
       retail_price: basicData.retail_price,
       wholesale_price: basicData.wholesale_price,
       dealer_price: basicData.dealer_price,
@@ -367,7 +399,8 @@ function NewProductContent() {
           size_name: sObj?.name,
           sku: autoSku,
           barcode: autoSku,
-          purchase_price: parseFloat(basicData.purchase_price || 0),
+          mrp: parseFloat(basicData.mrp || 0),
+          purchase_price: parseFloat(basicData.purchase_price || basicData.supplier_price || 0),
           retail_price: parseFloat(basicData.retail_price || 0),
           wholesale_price: parseFloat(basicData.wholesale_price || 0),
           dealer_price: parseFloat(basicData.dealer_price || 0),
@@ -404,12 +437,18 @@ function NewProductContent() {
         name: basicData.name.trim(),
         category_id: basicData.category_id || null,
         brand_id: basicData.brand_id || null,
+        supplier_id: basicData.supplier_id || null,
+        supplier_name: basicData.supplier_name || null,
         unit: basicData.unit,
+        pieces_per_unit: parseFloat(basicData.pieces_per_unit || 1),
+        supplier_purchase_qty: parseFloat(basicData.supplier_purchase_qty || 0),
         hsn_code: basicData.hsn_code || null,
         gst_percentage: parseFloat(basicData.gst_percentage || 0),
         sku: basicData.sku || null,
         barcode: basicData.barcode || null,
         description: basicData.description || null,
+        mrp: parseFloat(basicData.mrp || 0),
+        supplier_price: parseFloat(basicData.supplier_price || 0),
         purchase_price: parseFloat(basicData.purchase_price || 0),
         retail_price: parseFloat(basicData.retail_price || 0),
         wholesale_price: parseFloat(basicData.wholesale_price || basicData.retail_price || 0),
@@ -424,6 +463,7 @@ function NewProductContent() {
               variant_name: `${v.color_name} / ${v.size_name}`,
               sku: v.sku,
               barcode: v.barcode,
+              mrp: v.mrp !== undefined ? v.mrp : parseFloat(basicData.mrp || 0),
               purchase_price: v.purchase_price,
               retail_price: v.retail_price,
               wholesale_price: v.wholesale_price,
@@ -434,10 +474,18 @@ function NewProductContent() {
       };
 
       const response = await productService.createProduct(payload);
+      const createdItem = response.data || response;
       if (response.success || response.data) {
-        toastSuccess('Product and variants saved successfully!');
-        setSuccessMsg('Product created successfully with variants! Redirecting to products list...');
-        router.push('/products');
+        toastSuccess('Product created successfully!');
+        setCreatedProductDetails({
+          id: createdItem?.id,
+          name: payload.name,
+          sku: createdItem?.sku || payload.sku || 'N/A',
+          brand: selectedBrandObj?.name || 'Default Brand',
+          variantsCount: payload.variants.length,
+          retailPrice: payload.retail_price,
+          unit: payload.unit
+        });
       }
     } catch (err) {
       const existingId = err.data?.data?.existingProductId || err.data?.existingProductId;
@@ -460,6 +508,112 @@ function NewProductContent() {
     <ProtectedRoute>
       <DashboardLayout>
         <div className="max-w-5xl mx-auto space-y-6 pb-16">
+          {/* MODERN PRODUCT CREATED POPUP MODAL */}
+          {createdProductDetails && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md animate-in fade-in duration-200">
+              <div className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative animate-in zoom-in-95 duration-200 text-center space-y-5">
+                {/* Glowing Success Ring */}
+                <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
+                  <div className="absolute inset-0 rounded-full bg-emerald-500/20 animate-ping" />
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-xl shadow-emerald-600/30">
+                    <CheckCircle2 className="w-9 h-9 stroke-[2.2]" />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    Product Successfully Created
+                  </span>
+                  <h3 className="text-xl font-black text-slate-900 tracking-tight pt-1">
+                    {createdProductDetails.name}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Ready for billing, barcode scanning & online catalogue ordering.
+                  </p>
+                </div>
+
+                {/* Details Card */}
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-semibold">SKU / Code</span>
+                    <span className="font-mono font-bold text-slate-800">{createdProductDetails.sku}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-semibold">Brand</span>
+                    <span className="font-bold text-slate-800">{createdProductDetails.brand}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-semibold">Retail Price</span>
+                    <span className="font-black text-blue-600 text-sm">₹{Number(createdProductDetails.retailPrice || 0).toFixed(2)}</span>
+                  </div>
+                  {createdProductDetails.variantsCount > 0 && (
+                    <div className="flex items-center justify-between border-t border-slate-200/60 pt-1.5 mt-1.5">
+                      <span className="text-slate-400 font-semibold">Variants Generated</span>
+                      <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">
+                        {createdProductDetails.variantsCount} Variants
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Action buttons */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setCreatedProductDetails(null);
+                      // Reset to start a new product
+                      setBasicData({
+                        name: '',
+                        category_id: categories[0]?.id || '',
+                        brand_id: brands[0]?.id || '',
+                        supplier_id: '',
+                        supplier_name: '',
+                        supplier_price: '',
+                        unit: 'PCS',
+                        pieces_per_unit: '1',
+                        supplier_purchase_qty: '',
+                        hsn_code: '',
+                        gst_percentage: '5',
+                        sku: '',
+                        barcode: '',
+                        description: '',
+                        mrp: '',
+                        purchase_price: '',
+                        retail_price: '',
+                        wholesale_price: '',
+                        dealer_price: '',
+                        minimum_stock: '5',
+                        opening_stock: '0',
+                        has_variants: true
+                      });
+                      setVariantsList([]);
+                      setCurrentStep(1);
+                    }}
+                    className="w-full text-xs font-bold rounded-xl py-2.5 justify-center"
+                  >
+                    + Add Another
+                  </Button>
+
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      if (createdProductDetails.id) {
+                        router.push(`/products/${createdProductDetails.id}`);
+                      } else {
+                        router.push('/products');
+                      }
+                    }}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5 justify-center shadow-md shadow-blue-600/20"
+                  >
+                    View Product →
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
             <div className="flex items-center space-x-3">
@@ -629,20 +783,133 @@ function NewProductContent() {
                       />
                     </div>
 
-                    <Select
-                      label="Unit of Measurement"
-                      value={basicData.unit}
-                      onChange={(e) => setBasicData({ ...basicData, unit: e.target.value })}
-                      options={[
-                        { value: 'PCS', label: 'Pieces (PCS)' },
-                        { value: 'DOZEN', label: 'Dozen (DOZEN)' },
-                        { value: 'BOX', label: 'Box (BOX)' },
-                        { value: 'BUNDLE', label: 'Bundle' },
-                        { value: 'METER', label: 'Meter' },
-                        { value: 'ROLL', label: 'Roll' },
-                        { value: 'SET', label: 'Set' }
-                      ]}
-                    />
+                    {/* Supplier with Inline "+ Add Supplier" button */}
+                    <div className="sm:col-span-2">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                          Supplier / Vendor (Optional)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuickName('');
+                            setQuickPhone('');
+                            setQuickError('');
+                            setQuickModalType('supplier');
+                          }}
+                          className="text-[11px] font-bold text-blue-600 hover:underline flex items-center space-x-0.5 cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add Supplier</span>
+                        </button>
+                      </div>
+                      <Select
+                        placeholder="Select Supplier / Vendor (or Leave Blank)..."
+                        value={basicData.supplier_id}
+                        onChange={(e) => {
+                          const chosen = suppliers.find((s) => s.id === e.target.value);
+                          setBasicData({
+                            ...basicData,
+                            supplier_id: e.target.value,
+                            supplier_name: chosen ? chosen.name : ''
+                          });
+                        }}
+                        options={[
+                          { value: '', label: '-- None / Direct Purchase --' },
+                          ...suppliers.map((s) => ({
+                            value: s.id,
+                            label: s.phone ? `${s.name} (${s.phone})` : s.name
+                          }))
+                        ]}
+                      />
+                    </div>
+
+                    {/* Supplier Purchase Price (₹) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Supplier Purchase Price (₹)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="e.g. 250.00"
+                        value={basicData.supplier_price}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setBasicData({
+                            ...basicData,
+                            supplier_price: val,
+                            purchase_price: basicData.purchase_price ? basicData.purchase_price : val
+                          });
+                        }}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      />
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        Buying price per unit paid to supplier (recorded in Supplier Purchases)
+                      </p>
+                    </div>
+
+                    <div>
+                      <Select
+                        label="Unit of Measurement"
+                        value={basicData.unit}
+                        onChange={(e) => {
+                          const u = e.target.value;
+                          let defaultPieces = basicData.pieces_per_unit;
+                          if (u === 'DOZEN') defaultPieces = '12';
+                          else if (u === 'PCS') defaultPieces = '1';
+                          setBasicData({ ...basicData, unit: u, pieces_per_unit: defaultPieces });
+                        }}
+                        options={[
+                          { value: 'PCS', label: 'Pieces (PCS)' },
+                          { value: 'DOZEN', label: 'Dozen (DOZEN - 12 Pcs)' },
+                          { value: 'BOX', label: 'Box (BOX)' },
+                          { value: 'BUNDLE', label: 'Bundle' },
+                          { value: 'METER', label: 'Meter' },
+                          { value: 'ROLL', label: 'Roll' },
+                          { value: 'SET', label: 'Set' }
+                        ]}
+                      />
+                    </div>
+
+                    {/* No. of Pieces per Unit */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        No. of Pieces / Sub-units per {basicData.unit || 'Unit'}
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        placeholder={basicData.unit === 'DOZEN' ? '12' : '1'}
+                        value={basicData.pieces_per_unit}
+                        onChange={(e) => setBasicData({ ...basicData, pieces_per_unit: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      />
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        e.g. 1 Box = 10 Pcs, 1 Dozen = 12 Pcs, 1 Roll = 50 Meters
+                      </p>
+                    </div>
+
+                    {/* How many pieces or meters bought from supplier */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Purchase Qty from Supplier ({basicData.unit === 'METER' ? 'Meters' : 'Pieces / Units'})
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="e.g. 100"
+                        value={basicData.supplier_purchase_qty}
+                        onChange={(e) => setBasicData({ ...basicData, supplier_purchase_qty: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      />
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        Quantity of {basicData.unit === 'METER' ? 'meters' : 'pieces/units'} purchased or delivered by supplier
+                      </p>
+                    </div>
 
                     <Input
                       label="HSN Code"
@@ -780,7 +1047,20 @@ function NewProductContent() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                        MRP (₹)
+                      </label>
+                      <input
+                        type="number"
+                        placeholder="0.00"
+                        value={basicData.mrp}
+                        onChange={(e) => setBasicData({ ...basicData, mrp: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-slate-50/50"
+                      />
+                    </div>
+
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                         Purchase Price (₹)
@@ -1237,6 +1517,8 @@ function NewProductContent() {
                           ? 'Category Name'
                           : quickModalType === 'brand'
                           ? 'Brand Name'
+                          : quickModalType === 'supplier'
+                          ? 'Supplier / Vendor Name'
                           : quickModalType === 'color'
                           ? 'Color Name'
                           : 'Size Name'} *
@@ -1247,6 +1529,8 @@ function NewProductContent() {
                         placeholder={
                           quickModalType === 'category'
                             ? 'e.g. Sarees, Shirts, Chudidhar...'
+                            : quickModalType === 'supplier'
+                            ? 'e.g. Sri Balaji Textiles, Raymond Mills...'
                             : 'Enter name'
                         }
                         value={quickName}
@@ -1254,6 +1538,21 @@ function NewProductContent() {
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                       />
                     </div>
+
+                    {quickModalType === 'supplier' && (
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                          Phone Number (Optional)
+                        </label>
+                        <input
+                          type="tel"
+                          placeholder="e.g. 9876543210"
+                          value={quickPhone}
+                          onChange={(e) => setQuickPhone(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                        />
+                      </div>
+                    )}
 
                     {quickModalType === 'color' && (
                       <div>

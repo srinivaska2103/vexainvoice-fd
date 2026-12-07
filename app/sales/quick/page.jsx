@@ -62,8 +62,31 @@ function QuickBillContent() {
 
   // Customer state
   const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [priceTier, setPriceTier] = useState('RETAIL'); // 'RETAIL' | 'WHOLESALE' | 'DEALER' | 'SHOP_CUSTOMER'
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [customerSearchQuery, setCustomerSearchQuery] = useState('');
+
+  const getTierPrice = (item, fallbackProduct = null, tier = priceTier) => {
+    if (!item && !fallbackProduct) return 0;
+    if (tier === 'WHOLESALE') {
+      return Number(item?.wholesale_price || fallbackProduct?.wholesale_price || item?.retail_price || fallbackProduct?.retail_price || item?.price || 0);
+    }
+    if (tier === 'DEALER') {
+      return Number(item?.dealer_price || fallbackProduct?.dealer_price || item?.retail_price || fallbackProduct?.retail_price || item?.price || 0);
+    }
+    // RETAIL or SHOP_CUSTOMER
+    return Number(item?.retail_price || fallbackProduct?.retail_price || item?.price || fallbackProduct?.price || 0);
+  };
+
+  const handlePriceTierChange = (newTier) => {
+    setPriceTier(newTier);
+    setCart((prev) =>
+      prev.map((item) => ({
+        ...item,
+        unitPrice: getTierPrice(item, null, newTier)
+      }))
+    );
+  };
 
   // Add new customer modal state
   const [isNewCustomerModalOpen, setIsNewCustomerModalOpen] = useState(false);
@@ -223,7 +246,7 @@ function QuickBillContent() {
 
   const addToCart = (product, variant = null) => {
     const target = variant || product;
-    const unitPrice = Number(target.retail_price || target.price || product.retail_price || product.price || 0);
+    const unitPrice = getTierPrice(target, product);
     const colorName = variant?.colors?.name || variant?.color || '';
     const sizeName = variant?.sizes?.name || variant?.size || '';
     const varLabel = variant ? (variant.variant_name || [colorName, sizeName].filter(Boolean).join(' / ') || 'Variant') : null;
@@ -397,6 +420,12 @@ function QuickBillContent() {
       created.schemeDiscount = schemeDiscountAmt;
       created.cashDiscount = cashDiscountAmt;
       created.lessAmount = lessAmt;
+      created.paymentMethod = paymentMethod;
+      created.payment_method = paymentMethod;
+      created.paidAmount = effectivePaidAmount;
+      created.paid_amount = effectivePaidAmount;
+      created.balanceAmount = balanceDue;
+      created.balance_amount = balanceDue;
       created.customer = selectedCustomer || { name: 'Walk-in Customer' };
 
       setCompletedSale(created);
@@ -522,12 +551,12 @@ function QuickBillContent() {
       {/* ========================================================================= */}
       {/* 2. MAIN SPLIT INTERFACE                                                  */}
       {/* ========================================================================= */}
-      <main className="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <main className="flex-1 max-w-[1600px] w-full mx-auto p-2 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start pb-24 lg:pb-5">
         
         {/* ======================================================================= */}
         {/* LEFT COLUMN: SEARCH + CATEGORY TABS + CATALOG (7 Cols on desktop)      */}
         {/* ======================================================================= */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="lg:col-span-7 space-y-3 sm:space-y-4">
           
           {/* SEARCH BAR & SCANNER ACTION */}
           <div className="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
@@ -540,7 +569,7 @@ function QuickBillContent() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
-                className="w-full h-11 pl-10 pr-24 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
+                className="w-full h-10 sm:h-11 pl-10 pr-24 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
               />
               <div className="absolute right-2 flex items-center space-x-1">
                 {searchQuery && (
@@ -565,7 +594,7 @@ function QuickBillContent() {
             </div>
 
             {/* Quick Helper Keyboard Prompt */}
-            <div className="flex items-center justify-between text-[11px] text-slate-400 px-1 font-medium">
+            <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 px-1 font-medium">
               <span>Press <strong className="text-slate-600 font-bold font-mono">Enter</strong> to select first match</span>
               <span className="hidden sm:inline"><strong className="text-slate-600 font-bold font-mono">Ctrl + Enter</strong> to checkout</span>
             </div>
@@ -609,10 +638,10 @@ function QuickBillContent() {
                 No matching products found. Type above or scan a barcode.
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
                 {filteredProducts.map((prod) => {
                   const vars = prod.product_variants || prod.variants || [];
-                  const price = Number(prod.retail_price || prod.price || 0);
+                  const price = getTierPrice(prod);
                   const inCartCount = cart
                     .filter(c => c.productId === prod.id)
                     .reduce((sum, item) => sum + item.quantity, 0);
@@ -621,13 +650,13 @@ function QuickBillContent() {
                     <div
                       key={prod.id}
                       onClick={() => handleProductCardClick(prod)}
-                      className={`relative p-3 rounded-2xl bg-white border transition cursor-pointer flex flex-col justify-between group active:scale-[0.98] select-none hover:shadow-md ${
+                      className={`relative p-2.5 sm:p-3 rounded-2xl bg-white border transition cursor-pointer flex flex-col justify-between group active:scale-[0.98] select-none hover:shadow-md ${
                         inCartCount > 0 ? 'border-blue-500/80 ring-2 ring-blue-500/10' : 'border-slate-200/90'
                       }`}
                     >
                       {/* Top Bar: In-Cart Counter Pill & Category Tag */}
-                      <div className="flex items-center justify-between gap-1 mb-2">
-                        <span className="text-[10px] font-bold text-slate-400 truncate max-w-[85px] uppercase">
+                      <div className="flex items-center justify-between gap-1 mb-1.5">
+                        <span className="text-[9px] sm:text-[10px] font-bold text-slate-400 truncate max-w-[85px] uppercase">
                           {prod.category?.name || prod.brand?.name || 'General'}
                         </span>
                         {inCartCount > 0 && (
@@ -638,7 +667,7 @@ function QuickBillContent() {
                       </div>
 
                       {/* Middle: Product Name */}
-                      <div className="min-h-[38px] mb-2">
+                      <div className="min-h-[34px] sm:min-h-[38px] mb-1.5">
                         <h3 className="font-bold text-slate-900 text-xs sm:text-sm line-clamp-2 leading-tight">
                           {prod.name}
                         </h3>
@@ -652,13 +681,13 @@ function QuickBillContent() {
                       {/* Bottom Bar: Price & Add Button */}
                       <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                         <div>
-                          <span className="text-[10px] text-slate-400 font-medium block leading-none">Price</span>
+                          <span className="text-[9px] sm:text-[10px] text-slate-400 font-medium block leading-none">Price</span>
                           <span className="font-black text-xs sm:text-sm text-slate-900">
                             ₹{price.toFixed(0)}
                           </span>
                         </div>
 
-                        <div className="w-7 h-7 rounded-xl bg-slate-100 group-hover:bg-blue-600 group-hover:text-white text-slate-600 flex items-center justify-center transition">
+                        <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-slate-100 group-hover:bg-blue-600 group-hover:text-white text-slate-600 flex items-center justify-center transition">
                           <Plus className="w-3.5 h-3.5" />
                         </div>
                       </div>
@@ -674,6 +703,34 @@ function QuickBillContent() {
         {/* RIGHT COLUMN: DESKTOP CART & CHECKOUT (5 Cols on desktop)               */}
         {/* ======================================================================= */}
         <div className="hidden lg:block lg:col-span-5 space-y-4 sticky top-18">
+          {/* Customer Type Price Selector */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-xs">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-2">
+              Customer Price Type
+            </span>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                { id: 'RETAIL', label: 'Retail' },
+                { id: 'WHOLESALE', label: 'Wholesale' },
+                { id: 'DEALER', label: 'Dealer' },
+                { id: 'SHOP_CUSTOMER', label: 'Shop Customer' }
+              ].map((tier) => (
+                <button
+                  key={tier.id}
+                  type="button"
+                  onClick={() => handlePriceTierChange(tier.id)}
+                  className={`py-1.5 px-2 rounded-xl text-[11px] font-bold transition cursor-pointer truncate ${
+                    priceTier === tier.id
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {tier.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <CartCheckoutPanel
             cart={cart}
             totalItemsCount={totalItemsCount}
@@ -722,6 +779,64 @@ function QuickBillContent() {
           />
         </div>
       </main>
+
+      {/* ========================================================================= */}
+      {/* 2.5 MOBILE FIXED BOTTOM CHECKOUT BAR                                      */}
+      {/* ========================================================================= */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 p-2.5 sm:p-3 shadow-lg flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => setIsMobileCartOpen(true)}
+          className="flex items-center space-x-2.5 text-left cursor-pointer active:scale-95 transition"
+        >
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center relative">
+            <ShoppingBag className="w-5 h-5" />
+            {totalItemsCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center">
+                {totalItemsCount}
+              </span>
+            )}
+          </div>
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block leading-tight">
+              {totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'}
+            </span>
+            <span className="text-base font-black text-slate-900 leading-tight">
+              ₹{grandTotal.toFixed(0)}
+            </span>
+          </div>
+        </button>
+
+        <div className="flex items-center space-x-2">
+          <button
+            type="button"
+            onClick={() => setIsMobileCartOpen(true)}
+            className="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1 cursor-pointer"
+          >
+            <span>View Cart</span>
+          </button>
+          
+          <button
+            type="button"
+            disabled={cart.length === 0 || isSubmitting}
+            onClick={handleSaveBill}
+            className={`h-10 px-5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center space-x-1.5 transition shadow-md active:scale-95 cursor-pointer ${
+              cart.length === 0
+                ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
+                : 'bg-blue-600 hover:bg-blue-700 text-white'
+            }`}
+          >
+            {isSubmitting ? (
+              <Spinner size="sm" />
+            ) : (
+              <>
+                <Check className="w-4 h-4" />
+                <span>Pay ₹{grandTotal.toFixed(0)}</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
 
       {/* ========================================================================= */}
       {/* 3. MOBILE BOTTOM SLIDE-UP DRAWER FOR CART & CHECKOUT                     */}
@@ -972,7 +1087,7 @@ function QuickBillContent() {
               const color = v.colors?.name || v.color || '';
               const size = v.sizes?.name || v.size || '';
               const label = v.variant_name || [color, size].filter(Boolean).join(' / ') || 'Variant';
-              const price = Number(v.retail_price || selectedProductForVariant?.retail_price || 0);
+              const price = getTierPrice(v, selectedProductForVariant);
 
               return (
                 <div

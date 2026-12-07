@@ -28,7 +28,9 @@ import {
   ShieldCheck,
   Edit2,
   Save,
-  X
+  X,
+  Lock,
+  KeyRound
 } from 'lucide-react';
 import { portalService } from '@/services/portalService';
 import { Spinner } from '@/components/ui/Spinner';
@@ -45,8 +47,9 @@ export default function CustomerPortalPage() {
   const [successMessage, setSuccessMessage] = useState('');
 
   // Login form state
-  const [loginIdentifier, setLoginIdentifier] = useState('');
+  const [loginPhone, setLoginPhone] = useState('');
   const [loginName, setLoginName] = useState('');
+  const [loginPin, setLoginPin] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   // Tab Data States
@@ -156,8 +159,13 @@ export default function CustomerPortalPage() {
   // Handle Customer Login
   const handleLogin = async (e) => {
     e.preventDefault();
-    if (!loginIdentifier.trim()) {
-      setErrorMessage('Please enter your phone number or email.');
+    if (!loginPhone.trim()) {
+      setErrorMessage('Please enter your phone number.');
+      return;
+    }
+
+    if (!loginPin.trim() || loginPin.length < 4) {
+      setErrorMessage('Please enter your 4-digit customer security PIN.');
       return;
     }
 
@@ -165,8 +173,10 @@ export default function CustomerPortalPage() {
     setErrorMessage('');
     try {
       const res = await portalService.loginCustomer(shopSlug, {
-        identifier: loginIdentifier,
-        name: loginName
+        identifier: loginPhone.trim(),
+        phone: loginPhone.trim(),
+        name: loginName.trim(),
+        pin: loginPin.trim()
       });
       const data = res?.data || res;
       setCustomer(data.customer);
@@ -183,7 +193,7 @@ export default function CustomerPortalPage() {
       setSuccessMessage('Welcome to your customer portal!');
       setTimeout(() => setSuccessMessage(''), 4000);
     } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Login failed. Please check your credentials.');
+      setErrorMessage(err.response?.data?.message || 'Login failed. Please check your phone number and PIN.');
     } finally {
       setIsLoggingIn(false);
     }
@@ -341,25 +351,28 @@ export default function CustomerPortalPage() {
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Registered Phone or Email *
+                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Phone Number *</span>
                 </label>
                 <input
-                  type="text"
+                  type="tel"
                   required
-                  placeholder="e.g. 9876543210 or yourname@gmail.com"
-                  value={loginIdentifier}
-                  onChange={(e) => setLoginIdentifier(e.target.value)}
-                  className="w-full text-xs p-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  placeholder="e.g. 9876543210"
+                  value={loginPhone}
+                  onChange={(e) => setLoginPhone(e.target.value)}
+                  className="w-full text-xs p-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 font-semibold"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Your Full Name (optional for new customers)
+                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Your Full Name *</span>
                 </label>
                 <input
                   type="text"
+                  required
                   placeholder="e.g. Rahul Sharma"
                   value={loginName}
                   onChange={(e) => setLoginName(e.target.value)}
@@ -367,10 +380,32 @@ export default function CustomerPortalPage() {
                 />
               </div>
 
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Customer Security PIN *</span>
+                  </label>
+                  <span className="text-[10px] text-slate-400 font-medium">4 digits</span>
+                </div>
+                <input
+                  type="password"
+                  required
+                  maxLength={6}
+                  placeholder="••••"
+                  value={loginPin}
+                  onChange={(e) => setLoginPin(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="w-full text-center tracking-widest text-base font-black p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 bg-slate-50/50"
+                />
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Private 4-digit PIN ensuring only you can access your ledger & bills.
+                </p>
+              </div>
+
               <button
                 type="submit"
                 disabled={isLoggingIn}
-                className="w-full py-3.5 px-4 rounded-xl text-xs font-black text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition shadow-md shadow-blue-600/20 flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-3.5 px-4 rounded-xl text-xs font-black text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition shadow-md shadow-blue-600/20 flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50 mt-2"
               >
                 {isLoggingIn ? (
                   <Spinner className="w-4 h-4 text-white" />
