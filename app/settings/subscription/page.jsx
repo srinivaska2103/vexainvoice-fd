@@ -575,6 +575,79 @@ function SubscriptionBillingContent() {
           </div>
         )}
 
+        {isLifetimeActive ? (
+          /* LIFETIME-ONLY SUBSCRIBER VIEW */
+          <div className="max-w-2xl mx-auto">
+            <div className="bg-white rounded-3xl border-2 border-blue-600 p-6 sm:p-8 shadow-xl ring-4 ring-blue-500/10 relative overflow-hidden">
+              <div className="absolute top-0 right-0 bg-slate-900 text-white text-[10px] font-black px-4 py-1.5 rounded-bl-2xl tracking-wider uppercase">
+                CURRENT PLAN • LIFETIME ACTIVE
+              </div>
+
+              <div className="flex items-center space-x-2 text-blue-700 font-extrabold text-xs uppercase tracking-wider">
+                <Crown className="w-5 h-5 text-blue-600" />
+                <span>VEXA LIFETIME</span>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-blue-600 text-white">CURRENT PLAN</span>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">LIFETIME ACTIVE</span>
+              </div>
+
+              <h2 className="text-2xl font-black text-slate-900 mt-4 tracking-tight">
+                Your Lifetime Software Access Is Active!
+              </h2>
+              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                You have permanent software entitlement to VEXA Invoice with zero recurring software subscription fees.
+              </p>
+
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-700 font-medium bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+                {[
+                  'Lifetime Software Entitlement',
+                  'All Basic Features',
+                  'All Standard Features',
+                  'All Premium Features',
+                  'Future Eligible Software Updates',
+                  'Lifetime Support as per published terms'
+                ].map((feat) => (
+                  <div key={feat} className="flex items-center space-x-2">
+                    <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span>{feat}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-blue-50/70 p-4 rounded-2xl border border-blue-100 text-xs">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-500 block">Purchase Date</span>
+                  <span className="font-bold text-slate-900">
+                    {formatDate(statusData?.lifetime_license?.activated_at || statusData?.lifetime_license?.created_at || subscription?.created_at)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-500 block">Payment Ref</span>
+                  <span className="font-mono font-bold text-slate-900 truncate block">
+                    {statusData?.lifetime_license?.payment_reference || relevantHistory?.[0]?.provider_payment_id || 'VERIFIED'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-500 block">Amount</span>
+                  <span className="font-black text-slate-900">
+                    ₹{Number(statusData?.lifetime_license?.amount || relevantHistory?.[0]?.amount || 19999).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-500 block">Entitlement</span>
+                  <span className="font-black text-emerald-700">LIFETIME ACTIVE</span>
+                </div>
+              </div>
+
+              <div className="mt-4 p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-[11px] text-amber-900 leading-relaxed">
+                <strong>Important:</strong> Domain and server hosting are separate services and are not automatically free forever. They are billed separately according to published Lifetime plan terms.
+              </div>
+            </div>
+          </div>
+        ) : (
+        <>
         {/* BILLING CYCLE TOGGLE (MONTHLY / ANNUAL) */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
           <div>
@@ -1004,6 +1077,8 @@ function SubscriptionBillingContent() {
           </div>
 
         </div>
+        </>
+        )}
 
         {/* PAYMENT & INVOICING HISTORY TABLE */}
         <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
@@ -1375,14 +1450,16 @@ function SubscriptionBillingContent() {
                     {formatDate(subscription?.current_period_start || subscription?.created_at)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 font-semibold">
-                    {isLifetimeActive ? 'Validity' : 'Expiry / Next Renewal'}
-                  </span>
-                  <span className="font-bold text-slate-800">
-                    {isLifetimeActive ? 'LIFETIME ACTIVE' : formatDate(subscription?.current_period_end)}
-                  </span>
-                </div>
+                {!(isLifetimeActive || access?.tier === 'LIFETIME' || (subscription?.subscription_plans?.plan_name || '').toUpperCase().includes('LIFETIME')) && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 font-semibold">
+                      Expiry / Next Renewal
+                    </span>
+                    <span className="font-bold text-slate-800">
+                      {formatDate(subscription?.current_period_end)}
+                    </span>
+                  </div>
+                )}
                 {!isLifetimeActive && access?.daysRemaining !== undefined && access?.daysRemaining !== null && (
                   <div className="flex items-center justify-between border-t border-slate-200/70 pt-2">
                     <span className="text-slate-500 font-semibold">Remaining Days</span>

@@ -198,13 +198,21 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
   const currentPlanTier = resolveCurrentPlanTier(business);
   const updateBusiness = useAuthStore((state) => state.updateBusiness);
 
-  // Authoritatively sync subscription tier from backend on mount
+  // Authoritatively sync subscription tier from backend on mount (throttled to once per 60s)
   useEffect(() => {
     if (!business?.id) return;
+    const now = Date.now();
+    const cacheKey = `vexa_sub_synced_${business.id}`;
+    const lastSynced = typeof window !== 'undefined' ? Number(sessionStorage.getItem(cacheKey) || 0) : 0;
+    if (now - lastSynced < 60000) return;
+
     let active = true;
     subscriptionService.getMyStatus()
       .then((res) => {
         if (!active) return;
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem(cacheKey, String(Date.now()));
+        }
         const sData = res?.data || res;
         if (sData?.access || sData?.access_policy) {
           const resolvedTier = sData.access?.tier || sData.access_policy?.access_tier || 'BASIC';

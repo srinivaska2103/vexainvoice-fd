@@ -306,7 +306,11 @@ export default function CampaignsPage() {
                 value={audienceType}
                 onChange={(e) => setAudienceType(e.target.value)}
                 options={[
-                  { value: 'ALL', label: 'All Registered Customers' }
+                  { value: 'ALL', label: 'All Registered Customers' },
+                  { value: 'RETAIL', label: 'Retail Customers' },
+                  { value: 'WHOLESALE', label: 'Wholesale Customers' },
+                  { value: 'DEALER', label: 'Dealer Customers' },
+                  { value: 'PURCHASE_CUSTOMERS', label: 'Purchase Customers (Past Buyers)' }
                 ]}
               />
 

@@ -16,7 +16,8 @@ import {
   Tag, 
   Boxes,
   CheckCircle2,
-  ChevronDown
+  ChevronDown,
+  Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -55,6 +56,7 @@ export default function CreateQuotationModal({ isOpen, onClose, onCreated, initi
 
   // Inline Quick Add Customer Modal
   const [isNewCustomerModalOpen, setIsNewCustomerModalOpen] = useState(false);
+  const [isCustomerTypeOpen, setIsCustomerTypeOpen] = useState(false);
   const [isSavingCustomer, setIsSavingCustomer] = useState(false);
   const [newCustomerForm, setNewCustomerForm] = useState({
     name: '',
@@ -998,17 +1000,52 @@ export default function CreateQuotationModal({ isOpen, onClose, onCreated, initi
                   placeholder="33AAAAA0000A1Z5"
                 />
               </div>
-              <div>
+              <div className="relative">
                 <label className="block text-xs font-bold text-slate-700 mb-1">Customer Type</label>
-                <select
-                  value={newCustomerForm.customer_type}
-                  onChange={(e) => setNewCustomerForm({ ...newCustomerForm, customer_type: e.target.value })}
-                  className="w-full text-xs p-2 border border-slate-200 rounded-xl"
+                <button
+                  type="button"
+                  onClick={() => setIsCustomerTypeOpen((prev) => !prev)}
+                  className="w-full flex items-center justify-between text-xs font-semibold text-slate-800 bg-white px-3 py-2.5 border border-slate-200 rounded-xl hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition cursor-pointer"
                 >
-                  <option value="RETAIL">Retail</option>
-                  <option value="WHOLESALE">Wholesale</option>
-                  <option value="DEALER">Dealer</option>
-                </select>
+                  <span>
+                    {newCustomerForm.customer_type === 'WHOLESALE'
+                      ? 'Wholesale'
+                      : newCustomerForm.customer_type === 'DEALER'
+                      ? 'Dealer'
+                      : 'Retail'}
+                  </span>
+                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${isCustomerTypeOpen ? 'rotate-180 text-blue-600' : ''}`} />
+                </button>
+
+                {isCustomerTypeOpen && (
+                  <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                    {[
+                      { value: 'RETAIL', label: 'Retail' },
+                      { value: 'WHOLESALE', label: 'Wholesale' },
+                      { value: 'DEALER', label: 'Dealer' }
+                    ].map((opt) => {
+                      const isSelected = newCustomerForm.customer_type === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            setNewCustomerForm({ ...newCustomerForm, customer_type: opt.value });
+                            setIsCustomerTypeOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between px-3 py-2 text-xs transition cursor-pointer ${
+                            isSelected
+                              ? 'bg-blue-50 text-blue-700 font-bold'
+                              : 'text-slate-700 hover:bg-slate-50 font-medium'
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {isSelected && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
             <div className="flex justify-end space-x-2 pt-2">

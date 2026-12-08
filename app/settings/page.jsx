@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import ChangeEmailCard from '@/components/settings/ChangeEmailCard';
 import {
   Settings,
   Building2,
@@ -349,77 +350,11 @@ export default function SettingsPage() {
             </div>
           </form>
 
-          {/* 2. CHANGE EMAIL CARD */}
-          <form onSubmit={handleChangeEmail} className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3 uppercase tracking-wider flex items-center space-x-2">
-              <Mail className="w-4 h-4 text-indigo-600" />
-              <span>Change Email Address</span>
-            </h2>
-
-            {emailSuccess && (
-              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 flex items-center space-x-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-                <span>{emailSuccess}</span>
-              </div>
-            )}
-
-            {emailError && (
-              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 flex items-center space-x-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-                <span>{emailError}</span>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Current Email
-                </label>
-                <input
-                  type="email"
-                  readOnly
-                  value={currentEmail}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600 font-medium cursor-not-allowed"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  New Email Address *
-                </label>
-                <input
-                  type="email"
-                  placeholder="enter.new@email.com"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Current Password *
-                </label>
-                <input
-                  type="password"
-                  placeholder="Confirm with password"
-                  value={emailPassword}
-                  onChange={(e) => setEmailPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-                />
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <Button
-                type="submit"
-                isLoading={emailLoading}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-sm"
-              >
-                Update Email Address
-              </Button>
-            </div>
-          </form>
+          {/* 2. CHANGE EMAIL CARD (TWO-STEP OTP VERIFICATION) */}
+          <ChangeEmailCard
+            currentEmail={currentEmail}
+            onEmailUpdated={(val) => setCurrentEmail(val)}
+          />
 
           {/* 3. CHANGE PASSWORD CARD */}
           <form onSubmit={handleChangePassword} className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">

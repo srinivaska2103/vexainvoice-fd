@@ -178,6 +178,14 @@ export function Header({ setIsMobileOpen }) {
       };
     }
 
+    // Hide "Subscribed · Ends in X days" badge for Lifetime plan
+    if (
+      business?.self_shopping_status === 'LIFETIME_ACTIVE' ||
+      String(business?.subscription_tier || '').toUpperCase() === 'LIFETIME'
+    ) {
+      return null;
+    }
+
     // 2. Active Subscription
     if (status === 'ACTIVE') {
       const expiryDate = subscription?.current_period_end || subscription?.next_billing_date;
