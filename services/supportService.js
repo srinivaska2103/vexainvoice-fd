@@ -1,4 +1,4 @@
-import api from '@/lib/axios';
+import api, { getApiBaseUrl } from '@/lib/axios';
 
 const extractData = (res) => {
   if (res && res.data !== undefined) return res.data;
@@ -79,7 +79,7 @@ export const supportService = {
   },
 
   getAttachmentDownloadUrl: (attachmentId) => {
-    return `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}/support/attachments/${attachmentId}/download`;
+    return `${getApiBaseUrl()}/support/attachments/${attachmentId}/download`;
   },
 
   // Super Admin Ticket Management
