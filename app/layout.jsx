@@ -11,6 +11,12 @@ export const viewport = {
 export const metadata = {
   title: 'Vexa Invoice',
   description: 'Commercial business billing, inventory, customer, supplier, payment, and reporting system.',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'VEXA Invoice'
+  },
   icons: {
     icon: [
       { url: '/vexa-logo.png?v=2', type: 'image/png' },
@@ -28,6 +34,11 @@ export default function RootLayout({ children }) {
         <link rel="icon" type="image/png" href="/vexa-logo.png?v=2" />
         <link rel="shortcut icon" href="/vexa-logo.png?v=2" />
         <link rel="apple-touch-icon" href="/vexa-logo.png?v=2" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); }); }`
+          }}
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `

@@ -22,7 +22,7 @@ export function DashboardLayout({ children }) {
                           (business?.subscription_status === 'PENDING' && business?.license_status !== 'ACTIVE');
 
   // Allowed pages during restricted state (only Subscription & Billing is open)
-  const isSettingsOrBilling = pathname?.includes('/settings/subscription');
+  const isSettingsOrBilling = pathname?.includes('/settings/subscription') || pathname?.endsWith('/settings') || pathname?.endsWith('/settings/');
 
   const homeHref = getRoleDashboard(role, user?.custom_role?.slug);
 
@@ -55,7 +55,7 @@ export function DashboardLayout({ children }) {
                 Subscription Required
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed mb-6">
-                Full access to sales, invoicing, inventory, CRM, and financial reports requires an active company subscription to <span className="font-bold text-slate-800">VEXA Invoice Monthly</span>.
+                Full access to sales, invoicing, inventory, CRM, and financial reports requires an active company subscription to <span className="font-bold text-slate-800">VEXA Basic</span>.
               </p>
 
               <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/80 text-left mb-6">
@@ -64,8 +64,8 @@ export function DashboardLayout({ children }) {
                   <span className="text-xs font-extrabold text-blue-600 uppercase">Monthly Renewal</span>
                 </div>
                 <div className="flex justify-between items-baseline">
-                  <span className="text-base font-extrabold text-slate-900">VEXA Invoice Monthly</span>
-                  <span className="text-2xl font-black text-slate-900">₹1<span className="text-xs font-semibold text-slate-500">/mo</span></span>
+                  <span className="text-base font-extrabold text-slate-900">VEXA Basic</span>
+                  <span className="text-2xl font-black text-slate-900">₹199<span className="text-xs font-semibold text-slate-500">/mo</span></span>
                 </div>
               </div>
 
@@ -74,7 +74,7 @@ export function DashboardLayout({ children }) {
                 className="w-full inline-flex items-center justify-center px-6 py-3.5 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-500/30 transition-all cursor-pointer"
               >
                 <CreditCard className="w-4 h-4 mr-2" />
-                Subscribe Now — ₹1/month
+                Subscribe Now — ₹199/month
               </Link>
             </div>
           </main>

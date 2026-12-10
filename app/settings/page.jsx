@@ -19,7 +19,9 @@ import {
   Eye,
   EyeOff,
   CreditCard,
-  QrCode
+  QrCode,
+  Trash2,
+  X
 } from 'lucide-react';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -31,8 +33,14 @@ import ShopQrModal from '@/components/shop/ShopQrModal';
 import { authService } from '@/services/authService';
 
 export default function SettingsPage() {
-  const { user, business, updateBusiness, updateUser } = useAuth();
+  const { user, business, updateBusiness, updateUser, logout } = useAuth();
   const { toastSuccess, toastError } = useToast();
+  const isAdmin = user?.role === 'ADMIN';
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   // Business Info Form State
   const [businessName, setBusinessName] = useState(business?.business_name || 'Sai Textiles');
@@ -470,6 +478,114 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
+
+          {/* 5. DELETE ACCOUNT (ADMIN ONLY) */}
+          {isAdmin && (
+            <div className="bg-white p-6 rounded-2xl border border-rose-200 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <h2 className="text-sm font-bold text-rose-700 uppercase tracking-wider flex items-center space-x-2">
+                    <Trash2 className="w-4 h-4 text-rose-600" />
+                    <span>Delete Account</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Permanently deactivate your business account and all associated user logins. This action cannot be undone.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeletePassword('');
+                    setDeleteError('');
+                    setShowDeleteModal(true);
+                  }}
+                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-xs shrink-0 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+                  Delete Account
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Delete Account Confirmation Modal */}
+          {showDeleteModal && isAdmin && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center space-x-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
+                      <AlertCircle className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">Delete Business Account</h3>
+                      <p className="text-xs text-slate-500">Admin verification required</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteModal(false)}
+                    className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Are you sure you want to delete <span className="font-bold text-slate-900">{business?.business_name || 'this business account'}</span>? All team logins will be deactivated immediately.
+                </p>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Enter your current password to confirm *
+                  </label>
+                  <input
+                    type="password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    placeholder="Enter admin password"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                  />
+                  {deleteError && (
+                    <p className="text-xs text-rose-600 font-medium mt-1.5">{deleteError}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end space-x-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteModal(false)}
+                    disabled={isDeleting}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isDeleting || !deletePassword}
+                    onClick={async () => {
+                      setIsDeleting(true);
+                      setDeleteError('');
+                      try {
+                        await authService.deleteAccount(deletePassword);
+                        toastSuccess('Account deleted successfully.');
+                        setShowDeleteModal(false);
+                        await logout();
+                      } catch (err) {
+                        const msg = err?.response?.data?.message || err?.message || 'Failed to delete account.';
+                        setDeleteError(msg);
+                      } finally {
+                        setIsDeleting(false);
+                      }
+                    }}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    {isDeleting ? 'Deleting...' : 'Permanently Delete'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Shop Catalogue QR Modal */}
           <ShopQrModal

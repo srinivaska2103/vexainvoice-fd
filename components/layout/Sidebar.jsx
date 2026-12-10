@@ -406,8 +406,8 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
           {navigationSections.map((section) => {
             const isAllowedDuringRestricted = (href) => {
               if (!href) return false;
-              // Only Subscription & Billing and Help/Support are accessible when subscription is restricted
-              return href === '/settings/subscription' || href.startsWith('/help') || href.startsWith('/support');
+              // Only Subscription & Billing, Business Settings, and Help/Support are accessible when subscription is restricted
+              return href === '/settings/subscription' || href === '/settings' || href.startsWith('/help') || href.startsWith('/support');
             };
 
             const isAllowedItem = (entry) => {
@@ -458,7 +458,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
                               : hasActiveChild
                               ? 'lg:text-white lg:bg-slate-800/40 lg:border-slate-700/50 max-lg:text-slate-900 max-lg:bg-white max-lg:border max-lg:border-slate-200'
                               : isGroupRestricted
-                              ? 'lg:text-slate-400 max-lg:text-slate-400 hover:bg-slate-100'
+                              ? 'lg:text-slate-400 lg:hover:bg-slate-800/50 max-lg:text-slate-400 max-lg:hover:bg-slate-100'
                               : 'lg:text-slate-300 lg:hover:text-white lg:hover:bg-slate-800/50 max-lg:text-slate-700 max-lg:hover:text-slate-900 max-lg:hover:bg-white',
                             (isCollapsed && !isMobileOpen) && 'justify-center px-0'
                           )}
@@ -495,9 +495,10 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
                           <div className="border-l lg:border-slate-700/60 max-lg:border-slate-200 ml-4 pl-3.5 space-y-1 my-1 animate-in fade-in duration-150">
                             {visibleChildren.map((child) => {
                               const rolePrefixedChildHref = getRolePath(role, userRoleSlug, child.href);
-                              const isChildRestricted = isSubRestricted && !isAllowedDuringRestricted(child.href);
+                              const isAllowed = isAllowedDuringRestricted(child.href);
+                              const isChildRestricted = isSubRestricted && !isAllowed;
                               const requiredPlan = getRequiredPlanForRoute(child.href);
-                              const isPlanLocked = !hasPlanAccess(currentPlanTier, requiredPlan);
+                              const isPlanLocked = !isAllowed && !hasPlanAccess(currentPlanTier, requiredPlan);
                               const isChildLocked = isChildRestricted || isPlanLocked;
                               const targetChildHref = isChildLocked
                                 ? getRolePath(role, userRoleSlug, 'settings/subscription')

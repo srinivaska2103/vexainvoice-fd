@@ -52,6 +52,10 @@ export const authService = {
     return await apiClient.put('/auth/business', data);
   },
 
+  deleteAccount: async (password) => {
+    return await apiClient.delete('/auth/account', { data: { password } });
+  },
+
   logout: async () => {
     return await apiClient.post('/auth/logout');
   }

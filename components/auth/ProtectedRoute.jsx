@@ -32,7 +32,7 @@ export function ProtectedRoute({ children, allowedRoles = [], permissions = [], 
 
   const cleanPath = (pathname || '').split('?')[0].replace(/\/$/, '');
   const userRoleSlug = user?.custom_role?.slug || user?.role_slug;
-  const isSubscriptionRoute = cleanPath.endsWith('/settings/subscription');
+  const isSubscriptionRoute = cleanPath.endsWith('/settings/subscription') || cleanPath.endsWith('/settings');
   const isHelpRoute = cleanPath.includes('/help') || cleanPath.includes('/support');
 
   useEffect(() => {
