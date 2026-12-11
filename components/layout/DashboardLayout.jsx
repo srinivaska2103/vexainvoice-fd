@@ -36,12 +36,12 @@ export function DashboardLayout({ children }) {
   return (
     <div className="min-h-screen bg-slate-50 flex pb-24 lg:pb-0">
       {/* Sidebar Navigation (Left on desktop | Bottom Sheet Drawer on mobile) */}
-      <React.Suspense fallback={<aside className="hidden lg:block w-[288px] bg-[#0B1120] h-screen" />}>
+      <React.Suspense fallback={<aside className="hidden lg:block w-[288px] m-3 rounded-3xl bg-white h-[calc(100vh-1.5rem)] shadow-xl" />}>
         <Sidebar isMobileOpen={isMobileOpen} setIsMobileOpen={setIsMobileOpen} />
       </React.Suspense>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 transition-all duration-300 lg:pl-[288px]">
+      <div className="flex-1 flex flex-col min-w-0 transition-all duration-300 lg:pl-[304px]">
         <Header setIsMobileOpen={setIsMobileOpen} />
         
         {/* If subscription is restricted and user is attempting to navigate to restricted module */}
@@ -86,7 +86,10 @@ export function DashboardLayout({ children }) {
       </div>
 
       {/* Floating Bottom Mobile Navigation Bar */}
-      <div className="fixed bottom-2.5 left-2.5 right-2.5 sm:left-6 sm:right-6 max-w-md mx-auto z-40 bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-2xl px-2 py-1 flex items-center justify-around lg:hidden shadow-xl shadow-slate-300/40 ring-1 ring-slate-900/5">
+      <nav
+        aria-label="Mobile Navigation"
+        className="fixed bottom-3 left-3 right-3 sm:left-6 sm:right-6 max-w-md mx-auto z-40 bg-white border border-slate-200/90 rounded-[24px] px-2 py-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex items-center justify-around lg:hidden shadow-lg shadow-slate-900/5"
+      >
         {mobileTabs.map((tab) => {
           const isActive = pathname === tab.href;
           const Icon = tab.icon;
@@ -94,14 +97,14 @@ export function DashboardLayout({ children }) {
             <Link
               key={tab.name}
               href={tab.href}
-              className={`mobile-nav-item flex flex-col items-center justify-center py-0.5 px-2 rounded-xl transition-all ${
-                isActive ? 'text-blue-600 font-extrabold scale-105' : 'text-slate-500 hover:text-slate-900 font-medium'
+              className={`mobile-nav-item flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-colors duration-200 ${
+                isActive ? 'text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-700 font-medium'
               }`}
             >
-              <div className={`p-1 rounded-lg transition-all ${isActive ? 'bg-blue-50 text-blue-600' : ''}`}>
+              <div className={`p-1.5 rounded-xl transition-colors duration-200 ${isActive ? 'bg-blue-600 text-white' : ''}`}>
                 <Icon className="w-4 h-4" />
               </div>
-              <span className="text-[9px] mt-0.5 tracking-tight font-bold">{tab.name}</span>
+              <span className="text-[10px] mt-0.5 tracking-tight">{tab.name}</span>
             </Link>
           );
         })}
@@ -110,16 +113,16 @@ export function DashboardLayout({ children }) {
         <button
           type="button"
           onClick={() => setIsMobileOpen(true)}
-          className={`mobile-nav-item flex flex-col items-center justify-center py-0.5 px-2 rounded-xl transition-all cursor-pointer ${
-            isMobileOpen ? 'text-blue-600 font-extrabold scale-105' : 'text-slate-500 hover:text-slate-900'
+          className={`mobile-nav-item flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-colors duration-200 cursor-pointer ${
+            isMobileOpen ? 'text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-700 font-medium'
           }`}
         >
-          <div className="p-1 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-xs shadow-blue-500/30">
+          <div className={`p-1.5 rounded-xl transition-colors duration-200 ${isMobileOpen ? 'bg-blue-600 text-white' : ''}`}>
             <Menu className="w-4 h-4" />
           </div>
-          <span className="text-[9px] mt-0.5 font-bold text-slate-700">Menu</span>
+          <span className="text-[10px] mt-0.5 tracking-tight">Menu</span>
         </button>
-      </div>
+      </nav>
     </div>
   );
 }

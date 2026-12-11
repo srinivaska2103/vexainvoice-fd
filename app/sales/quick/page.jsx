@@ -1114,6 +1114,7 @@ function QuickBillContent() {
       <CameraBarcodeScannerModal
         isOpen={isCameraScannerOpen}
         onClose={() => setIsCameraScannerOpen(false)}
+        scannedItems={cart}
         onScanSuccess={async (scannedCode) => {
           setIsCameraScannerOpen(false);
           if (!scannedCode) return;

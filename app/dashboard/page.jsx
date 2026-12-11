@@ -125,12 +125,6 @@ export default function DashboardPage() {
                 <RefreshCw className={`w-4 h-4 mr-1.5 sm:mr-2 shrink-0 ${isLoading ? 'animate-spin' : ''}`} />
                 Refresh
               </Button>
-              <Link href="/sales/new" className="w-full sm:w-auto">
-                <Button size="sm" className="w-full sm:w-auto justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-md shadow-indigo-600/20">
-                  <ShoppingCart className="w-4 h-4 mr-1.5 sm:mr-2 shrink-0" />
-                  Fast POS Billing
-                </Button>
-              </Link>
             </div>
           </div>
 
@@ -180,7 +174,7 @@ export default function DashboardPage() {
             <>
               {/* KPI Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <Card className="p-5 border-l-4 border-l-indigo-600 hover:shadow-md transition-shadow">
+                <Card className="p-5 border-l-4 border-l-blue-600 hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Today's Sales</p>
@@ -191,13 +185,13 @@ export default function DashboardPage() {
                         {summary?.todaySalesCount || 0} Invoices today
                       </p>
                     </div>
-                    <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                       <TrendingUp className="w-6 h-6" />
                     </div>
                   </div>
                 </Card>
 
-                <Card className="p-5 border-l-4 border-l-emerald-500 hover:shadow-md transition-shadow">
+                <Card className="p-5 border-l-4 border-l-indigo-600 hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Stock Valuation</p>
@@ -208,37 +202,37 @@ export default function DashboardPage() {
                         {summary?.totalProducts || 0} Unique Products
                       </p>
                     </div>
-                    <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                       <Package className="w-6 h-6" />
                     </div>
                   </div>
                 </Card>
 
-                <Card className="p-5 border-l-4 border-l-amber-500 hover:shadow-md transition-shadow">
+                <Card className="p-5 border-l-4 border-l-blue-500 hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Customer Due</p>
-                      <h3 className="text-2xl font-bold text-amber-600 mt-1">
+                      <h3 className="text-2xl font-bold text-blue-700 mt-1">
                         {formatCurrency(summary?.customerOutstanding || 0)}
                       </h3>
                       <p className="text-xs text-slate-400 mt-1">Receivables</p>
                     </div>
-                    <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                       <Users className="w-6 h-6" />
                     </div>
                   </div>
                 </Card>
 
-                <Card className="p-5 border-l-4 border-l-rose-500 hover:shadow-md transition-shadow">
+                <Card className="p-5 border-l-4 border-l-indigo-500 hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Low Stock Items</p>
-                      <h3 className="text-2xl font-bold text-rose-600 mt-1">
+                      <h3 className="text-2xl font-bold text-indigo-700 mt-1">
                         {summary?.lowStockCount || 0}
                       </h3>
                       <p className="text-xs text-slate-400 mt-1">Action Required</p>
                     </div>
-                    <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                       <AlertTriangle className="w-6 h-6" />
                     </div>
                   </div>

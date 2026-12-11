@@ -342,12 +342,12 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
       {/* Sidebar Container */}
       <aside
         className={cn(
-          'fixed z-50 flex flex-col transition-all duration-300 ease-in-out shadow-2xl overflow-hidden',
-          // Desktop styling: deep dark navy
-          'lg:bg-[#0B1120] lg:text-slate-300 lg:top-0 lg:bottom-0 lg:left-0 lg:border-r lg:border-slate-800/80 lg:rounded-none lg:translate-y-0 lg:h-screen',
+          'fixed z-50 flex flex-col transition-all duration-300 ease-in-out overflow-hidden',
+          // Desktop styling: Floating white rounded card
+          'lg:bg-white lg:text-slate-700 lg:top-3 lg:bottom-3 lg:left-3 lg:border lg:border-slate-200/80 lg:rounded-3xl lg:shadow-[0_12px_40px_-10px_rgba(15,23,42,0.12)] lg:translate-y-0 lg:h-[calc(100vh-1.5rem)]',
           isCollapsed ? 'lg:w-20' : 'lg:w-[288px]',
           // Mobile styling: Light modern theme with floating rounded sheet
-          'max-lg:bg-slate-50/98 max-lg:backdrop-blur-2xl max-lg:text-slate-800 max-lg:left-2 max-lg:right-2 max-lg:bottom-2 max-lg:max-h-[85vh] max-lg:rounded-3xl max-lg:border max-lg:border-slate-200/90 max-lg:shadow-2xl max-lg:shadow-slate-900/20',
+          'max-lg:bg-white max-lg:text-slate-800 max-lg:left-2 max-lg:right-2 max-lg:bottom-2 max-lg:max-h-[85vh] max-lg:rounded-3xl max-lg:border max-lg:border-slate-200/90 max-lg:shadow-2xl max-lg:shadow-slate-900/20',
           isMobileOpen ? 'max-lg:translate-y-0' : 'max-lg:translate-y-full lg:translate-x-0'
         )}
       >
@@ -355,7 +355,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
         <div className="lg:hidden w-12 h-1.5 bg-slate-300/80 rounded-full mx-auto mt-2.5 mb-1 shrink-0" />
 
         {/* Brand Header */}
-        <div className="h-16 px-4 flex items-center justify-between border-b lg:border-slate-800/80 max-lg:border-slate-200/90 lg:bg-[#070C18] max-lg:bg-white/80 shrink-0 max-lg:rounded-t-2xl">
+        <div className="px-4 py-3.5 flex items-center justify-between bg-gradient-to-br from-blue-700 via-indigo-700 to-indigo-800 text-white shrink-0 rounded-t-3xl">
           <Link
             href={getRoleDashboard(role, user?.custom_role?.slug || user?.role_slug)}
             onClick={() => setIsMobileOpen && setIsMobileOpen(false)}
@@ -364,17 +364,17 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
             <img
               src={business?.logo || "/logo.png"}
               alt="VEXA Tech"
-              className="h-9 w-auto object-contain rounded-lg shrink-0 bg-white p-1 border border-slate-200/80"
+              className="h-10 w-10 object-contain rounded-2xl shrink-0 bg-white p-1.5 shadow-sm"
             />
             {(!isCollapsed || isMobileOpen) && (
               <div className="flex flex-col truncate">
-                <span className="font-extrabold lg:text-white max-lg:text-slate-900 tracking-wide text-sm truncate">
+                <span className="font-extrabold text-white tracking-wide text-sm truncate">
                   {business?.business_name || 'Sai textiles'}
                 </span>
-                <span className="text-[10px] text-blue-600 font-extrabold tracking-wider uppercase truncate">
+                <span className="text-[10px] text-blue-100 font-bold tracking-wider uppercase truncate">
                   {business?.business_type || 'GARMENT_TEXTILE'}
                 </span>
-                <span className="mt-0.5 inline-flex items-center w-fit px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-blue-500/20 text-blue-300 max-lg:bg-blue-50 max-lg:text-blue-700 border border-blue-500/30 max-lg:border-blue-200">
+                <span className="mt-1 inline-flex items-center w-fit px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-white/15 text-amber-200 border border-white/20">
                   {currentPlanTier === 'RESTRICTED' ? 'No Active Plan' : `VEXA ${currentPlanTier}`}
                 </span>
               </div>
@@ -385,7 +385,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
           <button
             type="button"
             onClick={() => setIsMobileOpen(false)}
-            className="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition cursor-pointer border border-slate-200"
+            className="lg:hidden p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5 -rotate-90" />
           </button>
@@ -394,7 +394,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
           <button
             type="button"
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="hidden lg:flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer"
+            className="hidden lg:flex items-center justify-center w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer shrink-0"
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           >
             {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -454,22 +454,22 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
                           className={cn(
                             'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 group cursor-pointer',
                             isGroupOpen
-                              ? 'lg:text-white lg:bg-slate-800/90 lg:border-blue-500/30 max-lg:text-blue-700 max-lg:bg-blue-50/90 max-lg:border max-lg:border-blue-200 shadow-xs'
+                              ? 'text-blue-900 bg-blue-50/90 border border-blue-200/70 shadow-2xs'
                               : hasActiveChild
-                              ? 'lg:text-white lg:bg-slate-800/40 lg:border-slate-700/50 max-lg:text-slate-900 max-lg:bg-white max-lg:border max-lg:border-slate-200'
+                              ? 'text-blue-900 bg-blue-50/60 border border-blue-100'
                               : isGroupRestricted
-                              ? 'lg:text-slate-400 lg:hover:bg-slate-800/50 max-lg:text-slate-400 max-lg:hover:bg-slate-100'
-                              : 'lg:text-slate-300 lg:hover:text-white lg:hover:bg-slate-800/50 max-lg:text-slate-700 max-lg:hover:text-slate-900 max-lg:hover:bg-white',
+                              ? 'text-slate-400 hover:bg-slate-50'
+                              : 'text-slate-700 hover:text-blue-900 hover:bg-blue-50/60',
                             (isCollapsed && !isMobileOpen) && 'justify-center px-0'
                           )}
                         >
                           <div className="flex items-center space-x-3 truncate">
-                            <Icon
-                              className={cn(
-                                'w-4 h-4 shrink-0 transition-transform duration-200',
-                                (hasActiveChild || isGroupOpen) ? 'text-blue-600' : 'text-slate-400 lg:group-hover:text-white max-lg:group-hover:text-slate-800'
-                              )}
-                            />
+                            <span className={cn(
+                              'w-7 h-7 rounded-xl flex items-center justify-center shrink-0 transition-colors',
+                              (hasActiveChild || isGroupOpen) ? 'bg-blue-100 text-blue-700' : 'bg-blue-50 text-blue-600 group-hover:bg-blue-100'
+                            )}>
+                              <Icon className="w-4 h-4 shrink-0" />
+                            </span>
                             {(!isCollapsed || isMobileOpen) && (
                               <span className="truncate font-bold">{item.name}</span>
                             )}
@@ -492,7 +492,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
 
                         {/* Collapsible Submenu Children with Left Connector Line */}
                         {(isGroupOpen || (isCollapsed && !isMobileOpen)) && (!isCollapsed || isMobileOpen) && (
-                          <div className="border-l lg:border-slate-700/60 max-lg:border-slate-200 ml-4 pl-3.5 space-y-1 my-1 animate-in fade-in duration-150">
+                          <div className="border-l border-blue-200/80 ml-5 pl-3.5 space-y-1 my-1 animate-in fade-in duration-150">
                             {visibleChildren.map((child) => {
                               const rolePrefixedChildHref = getRolePath(role, userRoleSlug, child.href);
                               const isAllowed = isAllowedDuringRestricted(child.href);
@@ -527,20 +527,20 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
                                   className={cn(
                                     'flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-200 group relative',
                                     isActive
-                                      ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white font-extrabold shadow-md shadow-blue-600/35 border border-blue-400/30'
+                                      ? 'bg-gradient-to-r from-blue-100 to-indigo-50 text-blue-800 font-bold shadow-2xs'
                                       : isChildLocked
-                                      ? 'text-slate-400 max-lg:text-slate-400 font-medium'
-                                      : 'lg:text-slate-400 lg:hover:text-white lg:hover:bg-slate-800/60 max-lg:text-slate-600 max-lg:hover:text-slate-900 max-lg:hover:bg-white font-semibold'
+                                      ? 'text-slate-400 font-medium hover:bg-slate-50'
+                                      : 'text-slate-600 hover:text-blue-900 hover:bg-blue-50/60 font-semibold'
                                   )}
                                 >
                                   <div className="flex items-center space-x-2.5 truncate">
                                     {isActive && (
-                                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-white rounded-r-full shadow-xs" />
+                                      <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-blue-600 rounded-r-full" />
                                     )}
                                     <ChildIcon
                                       className={cn(
                                         'w-3.5 h-3.5 shrink-0 transition-transform duration-200',
-                                        isActive ? 'text-white scale-110' : (isChildLocked ? 'text-slate-400' : 'text-slate-400 lg:group-hover:text-white max-lg:group-hover:text-slate-800')
+                                        isActive ? 'text-blue-700 scale-110' : (isChildLocked ? 'text-slate-400' : 'text-slate-400 group-hover:text-blue-700')
                                       )}
                                     />
                                     <span className="truncate">{child.name}</span>
@@ -591,23 +591,23 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
                       className={cn(
                         'flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-all duration-200 group relative',
                         isActive
-                          ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white font-extrabold shadow-md shadow-blue-600/35 border border-blue-400/30'
+                          ? 'bg-gradient-to-r from-blue-100 to-indigo-50 text-blue-800 font-bold shadow-2xs'
                           : isItemRestricted
-                          ? 'lg:text-slate-400 max-lg:text-slate-400 font-semibold'
-                          : 'lg:text-slate-300 lg:hover:text-white lg:hover:bg-slate-800/60 max-lg:text-slate-700 max-lg:hover:text-slate-900 max-lg:hover:bg-white font-semibold',
+                          ? 'text-slate-400 font-semibold hover:bg-slate-50'
+                          : 'text-slate-700 hover:text-blue-900 hover:bg-blue-50/60 font-semibold',
                         (isCollapsed && !isMobileOpen) && 'justify-center px-0'
                       )}
                     >
                       <div className="flex items-center space-x-3 truncate">
                         {isActive && (!isCollapsed || isMobileOpen) && (
-                          <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-white rounded-r-full shadow-xs" />
+                          <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-blue-600 rounded-r-full" />
                         )}
-                        <Icon
-                          className={cn(
-                            'w-4 h-4 shrink-0 transition-transform duration-200',
-                            isActive ? 'text-white scale-110' : (isItemRestricted ? 'text-slate-400' : 'text-slate-400 lg:group-hover:text-white max-lg:group-hover:text-slate-800')
-                          )}
-                        />
+                        <span className={cn(
+                          'w-7 h-7 rounded-xl flex items-center justify-center shrink-0 transition-colors',
+                          isActive ? 'bg-blue-100 text-blue-700' : (isItemRestricted ? 'bg-slate-100 text-slate-400' : 'bg-blue-50 text-blue-600 group-hover:bg-blue-100')
+                        )}>
+                          <Icon className="w-4 h-4 shrink-0" />
+                        </span>
                         {(!isCollapsed || isMobileOpen) && <span className="truncate">{item.name}</span>}
                       </div>
 
@@ -625,7 +625,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
         </nav>
 
         {/* Fixed Logout Footer Section */}
-        <div className="p-3.5 border-t lg:border-slate-800/80 max-lg:border-slate-200/90 lg:bg-[#070C18] max-lg:bg-white shrink-0">
+        <div className="p-3.5 border-t border-slate-100 bg-white shrink-0 rounded-b-3xl">
           <button
             type="button"
             onClick={() => {
@@ -634,7 +634,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }) {
             }}
             title="Logout"
             className={cn(
-              'w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all shadow-md bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white border border-rose-500/30 group cursor-pointer',
+              'w-full flex items-center space-x-3 px-4 py-2.5 rounded-2xl font-bold text-xs transition-all shadow-md shadow-rose-500/20 bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white group cursor-pointer',
               (isCollapsed && !isMobileOpen) && 'justify-center px-0'
             )}
           >

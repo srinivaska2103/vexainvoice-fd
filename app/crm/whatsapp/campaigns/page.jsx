@@ -63,6 +63,9 @@ function UnifiedWhatsAppWorkspaceContent() {
   // Tab state: 'overview' | 'wallet' | 'create' | 'history' | 'messages'
   const initialTab = searchParams.get('tab') || 'overview';
   const [activeTab, setActiveTab] = useState(initialTab === 'templates' ? 'overview' : initialTab);
+  const [walletTxFilter, setWalletTxFilter] = useState('ALL');
+  const [walletTxLimit, setWalletTxLimit] = useState(10);
+  const [selectedWalletTx, setSelectedWalletTx] = useState(null);
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -457,82 +460,46 @@ function UnifiedWhatsAppWorkspaceContent() {
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* Top Header Card */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 md:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div className="flex items-start space-x-3 sm:space-x-3.5">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 border border-blue-100 shadow-2xs shrink-0 mt-0.5 sm:mt-0">
-            <MessageSquare className="w-5 h-5 sm:w-6 sm:h-6" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight leading-snug">
-                WhatsApp Marketing Workspace
-              </h1>
-              <Badge variant="blue" className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 shrink-0">
-                PAY & USE
-              </Badge>
-            </div>
-            <p className="text-xs text-slate-500 font-medium mt-1">
-              Launch targeted customer marketing campaigns & monitor automated business dispatches.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+            WhatsApp Marketing
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Manage customer campaigns and business messages.
+          </p>
         </div>
 
         {/* Global Wallet Indicator & Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
-          <div className="flex items-center justify-between sm:justify-start space-x-3 bg-gradient-to-r from-blue-50/90 to-indigo-50/90 border border-blue-200/80 rounded-xl px-4 py-2.5 shadow-2xs">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-blue-600 text-white shadow-xs">
-                <Wallet className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="text-[10px] sm:text-[11px] font-semibold text-blue-700 uppercase tracking-wider block">
-                  Available Wallet
-                </span>
-                <span className="text-base md:text-lg font-black text-slate-900">
-                  {formatCurrency(wallet?.available_balance || 0)}
-                </span>
-              </div>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
+          <div className="flex items-center justify-between sm:justify-start space-x-3 bg-blue-50/70 border border-blue-200/70 rounded-xl px-4 py-2.5">
+            <div>
+              <span className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider block">
+                Wallet Balance
+              </span>
+              <span className="text-lg font-black text-slate-900">
+                {formatCurrency(wallet?.available_balance || 0)}
+              </span>
             </div>
-
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => loadWorkspaceData(true)}
-              disabled={isRefreshing}
-              className="h-9 text-xs font-semibold px-2.5 text-slate-700 bg-white hover:bg-slate-50 border-slate-200 sm:hidden"
-            >
-              <RefreshCw className={cn('w-3.5 h-3.5 mr-1', isRefreshing && 'animate-spin')} />
-              Refresh
-            </Button>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2.5 w-full sm:w-auto">
             <Button
               size="sm"
               variant="outline"
-              onClick={() => loadWorkspaceData(true)}
-              disabled={isRefreshing}
-              className="hidden sm:inline-flex h-10 text-xs font-semibold px-3 text-slate-700 bg-white hover:bg-slate-50 border-slate-200"
-            >
-              <RefreshCw className={cn('w-3.5 h-3.5 mr-1.5', isRefreshing && 'animate-spin')} />
-              Refresh
-            </Button>
-
-            <Button
-              size="sm"
               onClick={() => handleTabChange('wallet')}
-              className="w-full sm:w-auto h-10 text-xs font-bold px-3.5 bg-blue-600 hover:bg-blue-700 text-white shadow-xs justify-center rounded-xl"
+              className="w-full sm:w-auto h-10 text-xs font-bold px-4 border-blue-200 text-blue-700 hover:bg-blue-50 justify-center rounded-xl"
             >
-              <Plus className="w-3.5 h-3.5 mr-1" />
+              <Plus className="w-3.5 h-3.5 mr-1.5" />
               Add Funds
             </Button>
 
             <Button
               size="sm"
               onClick={() => handleTabChange('create')}
-              className="w-full sm:w-auto h-10 text-xs font-bold px-4 bg-slate-900 hover:bg-slate-800 text-white shadow-xs justify-center rounded-xl"
+              className="w-full sm:w-auto h-10 text-xs font-bold px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xs justify-center rounded-xl"
             >
               <Send className="w-3.5 h-3.5 mr-1.5" />
-              New Campaign
+              Create Campaign
             </Button>
           </div>
         </div>
@@ -586,46 +553,12 @@ function UnifiedWhatsAppWorkspaceContent() {
       {/* ------------------------------------------------------------- */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          {/* Key Metrics Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="p-5 border-slate-200/80 hover:shadow-md transition">
+          {/* Key Metrics Cards (2 summary cards only) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Card className="p-5 border-slate-200/80 hover:shadow-sm transition">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Available Balance</span>
-                <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
-                  <Wallet className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="text-2xl font-black text-slate-900 mt-2">
-                {formatCurrency(wallet?.available_balance || 0)}
-              </div>
-              <div className="text-xs text-slate-500 mt-1 flex items-center gap-1 font-medium">
-                <span>Reserved: {formatCurrency(wallet?.reserved_balance || 0)}</span>
-              </div>
-            </Card>
-
-            <Card className="p-5 border-slate-200/80 hover:shadow-md transition">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Recharged</span>
-                <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
-                  <DollarSign className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="text-2xl font-black text-slate-900 mt-2">
-                {formatCurrency(
-                  transactions
-                    .filter((t) => t.type === 'CREDIT')
-                    .reduce((acc, curr) => acc + (curr.amount || 0), 0)
-                )}
-              </div>
-              <div className="text-xs text-slate-500 mt-1 font-medium">
-                {transactions.filter((t) => t.type === 'CREDIT').length} total top-ups completed
-              </div>
-            </Card>
-
-            <Card className="p-5 border-slate-200/80 hover:shadow-md transition">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Marketing Campaigns</span>
-                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Campaigns Sent</span>
+                <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
                   <Tag className="w-4 h-4" />
                 </div>
               </div>
@@ -635,10 +568,10 @@ function UnifiedWhatsAppWorkspaceContent() {
               </div>
             </Card>
 
-            <Card className="p-5 border-slate-200/80 hover:shadow-md transition">
+            <Card className="p-5 border-slate-200/80 hover:shadow-sm transition">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Messages Logged</span>
-                <div className="p-2 bg-violet-50 text-violet-600 rounded-lg">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Messages Sent</span>
+                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
                   <MessageSquare className="w-4 h-4" />
                 </div>
               </div>
@@ -781,19 +714,16 @@ function UnifiedWhatsAppWorkspaceContent() {
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
               </div>
 
-              {/* Wallet Balance Card with Theme-based Blue Styling */}
-              <div className="p-5 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-900 text-white rounded-2xl shadow-xl shadow-blue-900/20 space-y-2 border border-blue-600/30">
+              {/* Compact Blue Wallet Balance Card */}
+              <div className="p-5 bg-blue-600 text-white rounded-2xl shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-blue-200 uppercase tracking-wider">Available to Spend</span>
-                  <div className="p-1.5 bg-blue-500/25 rounded-lg border border-blue-400/30">
-                    <Wallet className="w-4 h-4 text-blue-200" />
-                  </div>
+                  <span className="text-xs font-semibold text-blue-100 uppercase tracking-wider">Available Balance</span>
+                  <Wallet className="w-4 h-4 text-blue-100" />
                 </div>
-                <div className="text-3xl md:text-4xl font-black tracking-tight text-white">
+                <div className="text-3xl font-black tracking-tight text-white">
                   {formatCurrency(wallet?.available_balance || 0)}
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-blue-200/90 pt-3 border-t border-blue-600/40 font-semibold">
-                  <span>Gross Balance: {formatCurrency(wallet?.current_balance || 0)}</span>
+                <div className="text-xs text-blue-100 pt-2.5 border-t border-blue-500/50 flex items-center justify-between font-medium">
                   <span>Reserved: {formatCurrency(wallet?.reserved_balance || 0)}</span>
                 </div>
               </div>
@@ -801,10 +731,10 @@ function UnifiedWhatsAppWorkspaceContent() {
               {/* Recharge Amount Presets */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
-                    Select Recharge Amount
-                  </label>
-                  <span className="text-[11px] font-bold text-blue-600">Min: ₹5</span>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Add Money to Your Wallet
+                  </h3>
+                  <span className="text-[11px] font-semibold text-blue-600">Min: ₹5</span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
@@ -884,70 +814,175 @@ function UnifiedWhatsAppWorkspaceContent() {
             </Card>
 
             {/* Wallet Ledger / Transactions */}
-            <Card className="p-6 border-slate-200/80 lg:col-span-2 space-y-4">
-              <div className="flex items-center justify-between">
+            <Card className="p-5 sm:p-6 border-slate-200/80 lg:col-span-2 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider">
-                    Transaction Ledger
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Transaction History
                   </h3>
-                  <p className="text-xs text-slate-500 font-medium">Authoritative wallet credit & deduction logs</p>
+                  <p className="text-xs text-slate-500">Wallet credits and campaign deductions</p>
                 </div>
-                <Badge variant="blue" className="text-xs">{transactions.length} Transactions</Badge>
+
+                {/* Filter Pills: All, Credits, Debits */}
+                <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl w-fit">
+                  {[
+                    { id: 'ALL', label: 'All' },
+                    { id: 'CREDITS', label: 'Credits' },
+                    { id: 'DEBITS', label: 'Debits' }
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        setWalletTxFilter(f.id);
+                        setWalletTxLimit(10);
+                      }}
+                      className={cn(
+                        'px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer',
+                        walletTxFilter === f.id
+                          ? 'bg-white text-blue-600 shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      )}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {transactions.length === 0 ? (
-                <div className="text-center py-12 border border-dashed border-slate-200 rounded-xl">
-                  <History className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                  <p className="text-xs font-bold text-slate-700">No transactions recorded yet</p>
-                  <p className="text-[11px] text-slate-500">Top-up your wallet or launch a campaign to generate transaction logs</p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto -mx-6 px-6 sm:mx-0 sm:px-0 no-scrollbar">
-                  <table className="w-full text-left text-xs min-w-[650px]">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px] whitespace-nowrap">
-                        <th className="py-2.5 font-bold">Type</th>
-                        <th className="py-2.5 font-bold">Description</th>
-                        <th className="py-2.5 font-bold">Amount</th>
-                        <th className="py-2.5 font-bold">Balance</th>
-                        <th className="py-2.5 font-bold">Date & Time</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 font-medium">
-                      {transactions.map((tx) => {
+              {(() => {
+                const filteredTxs = transactions.filter((tx) => {
+                  const isCredit = tx.type === 'CREDIT' || tx.type === 'CAMPAIGN_RESERVATION_RELEASE';
+                  if (walletTxFilter === 'CREDITS') return isCredit;
+                  if (walletTxFilter === 'DEBITS') return !isCredit;
+                  return true;
+                });
+                const visibleTxs = filteredTxs.slice(0, walletTxLimit);
+
+                if (filteredTxs.length === 0) {
+                  return (
+                    <div className="text-center py-12 border border-dashed border-slate-200 rounded-xl">
+                      <History className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                      <p className="text-xs font-bold text-slate-700">No transactions found</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {walletTxFilter === 'ALL'
+                          ? 'Top-up your wallet or launch a campaign to see transactions here.'
+                          : `No ${walletTxFilter.toLowerCase()} recorded yet.`}
+                      </p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="space-y-2.5">
+                    <div className="divide-y divide-slate-100 border border-slate-200/70 rounded-xl overflow-hidden bg-white">
+                      {visibleTxs.map((tx) => {
                         const isCredit = tx.type === 'CREDIT' || tx.type === 'CAMPAIGN_RESERVATION_RELEASE';
                         return (
-                          <tr key={tx.id} className="hover:bg-slate-50/70">
-                            <td className="py-3 whitespace-nowrap">
-                              <Badge
-                                variant={isCredit ? 'emerald' : tx.type.includes('RESERVATION') ? 'amber' : 'blue'}
-                                className="text-[10px] px-2 py-0.5 whitespace-nowrap"
-                              >
-                                {tx.type.replace(/_/g, ' ')}
-                              </Badge>
-                            </td>
-                            <td className="py-3 text-slate-700 max-w-xs truncate whitespace-nowrap">
-                              {tx.description || tx.reference}
-                            </td>
-                            <td className={cn('py-3 font-extrabold text-xs whitespace-nowrap', isCredit ? 'text-emerald-600' : 'text-slate-900')}>
-                              {isCredit ? '+' : '-'}{formatCurrency(tx.amount)}
-                            </td>
-                            <td className="py-3 text-slate-600 font-bold whitespace-nowrap">
-                              {formatCurrency(tx.balance_after)}
-                            </td>
-                            <td className="py-3 text-slate-500 text-[11px] whitespace-nowrap">
-                              {new Date(tx.created_at).toLocaleString('en-IN', {
-                                day: '2-digit',
-                                month: 'short',
-                                hour: '2-digit',
-                                minute: '2-digit'
-                              })}
-                            </td>
-                          </tr>
+                          <button
+                            key={tx.id}
+                            type="button"
+                            onClick={() => setSelectedWalletTx(tx)}
+                            className="w-full text-left px-4 py-3.5 hover:bg-slate-50/80 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                          >
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={cn(
+                                    'text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wide',
+                                    isCredit
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                                      : tx.type.includes('RESERVATION')
+                                      ? 'bg-amber-50 text-amber-700 border border-amber-200/70'
+                                      : 'bg-slate-100 text-slate-700 border border-slate-200/70'
+                                  )}
+                                >
+                                  {tx.type.replace(/_/g, ' ')}
+                                </span>
+                                <span className="text-[11px] text-slate-400 font-medium">
+                                  {new Date(tx.created_at).toLocaleString('en-IN', {
+                                    day: '2-digit',
+                                    month: 'short',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })}
+                                </span>
+                              </div>
+                              <p className="text-xs font-semibold text-slate-800 truncate">
+                                {tx.description || tx.reference || 'Wallet transaction'}
+                              </p>
+                            </div>
+
+                            <div className="text-right shrink-0">
+                              <div className={cn('text-sm font-black', isCredit ? 'text-emerald-600' : 'text-slate-900')}>
+                                {isCredit ? '+' : '-'}{formatCurrency(tx.amount)}
+                              </div>
+                              <div className="text-[10px] font-semibold text-slate-400">
+                                Bal: {formatCurrency(tx.balance_after)}
+                              </div>
+                            </div>
+                          </button>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </div>
+
+                    {filteredTxs.length > walletTxLimit && (
+                      <div className="text-center pt-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setWalletTxLimit((prev) => prev + 10)}
+                          className="text-xs font-bold text-blue-600 border-blue-200 hover:bg-blue-50"
+                        >
+                          Load More ({filteredTxs.length - walletTxLimit} remaining)
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Transaction Details Modal */}
+              {selectedWalletTx && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <h4 className="text-sm font-bold text-slate-900">Transaction Details</h4>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedWalletTx(null)}
+                        className="text-slate-400 hover:text-slate-600 text-xs font-bold px-2 py-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div className="space-y-2.5 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Type</span>
+                        <span className="font-bold text-slate-900">{selectedWalletTx.type.replace(/_/g, ' ')}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Amount</span>
+                        <span className="font-black text-slate-900">{formatCurrency(selectedWalletTx.amount)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Balance After</span>
+                        <span className="font-bold text-slate-900">{formatCurrency(selectedWalletTx.balance_after)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Date & Time</span>
+                        <span className="font-semibold text-slate-800">
+                          {new Date(selectedWalletTx.created_at).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block mb-1">Description</span>
+                        <p className="font-medium text-slate-800 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                          {selectedWalletTx.description || selectedWalletTx.reference || '—'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </Card>

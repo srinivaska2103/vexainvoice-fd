@@ -427,13 +427,14 @@ export default function ProductsPage() {
                     ? product.product_variants.reduce((sum, v) => sum + Number(v.current_stock || v.opening_stock || 0), 0)
                     : 0)));
                 const gstRate = product.gst_percentage ?? (product.taxRate ? product.taxRate.rate : 5);
-                const isLowStock = Number(stockQty) <= (product.low_stock_warning || product.lowStockWarning || product.minimum_stock || 5);
+                const isOutOfStock = Number(stockQty) <= 0;
+                const isLowStock = !isOutOfStock && Number(stockQty) <= (product.low_stock_warning || product.lowStockWarning || product.minimum_stock || 5);
                 const variantCount = product.product_variants?.length || 0;
 
                 return (
                   <div
                     key={prodKey}
-                    className="group bg-white rounded-2xl border border-slate-200/90 hover:border-blue-400 hover:shadow-lg transition-all duration-200 p-4 flex flex-col justify-between min-h-[260px] relative overflow-hidden"
+                    className="group bg-white rounded-2xl border border-slate-200/90 hover:border-blue-400 hover:shadow-md transition-all duration-200 p-4 flex flex-col justify-between gap-3 h-full relative overflow-hidden"
                   >
                     {/* Top Badges & Actions */}
                     <div>
@@ -495,10 +496,14 @@ export default function ProductsPage() {
                           </span>
                         )}
                         {variantCount > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100 shadow-2xs">
+                          <Link
+                            href={`/products/${product.id}`}
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-md border border-indigo-100 transition-colors"
+                            title="View Variants"
+                          >
                             <Layers className="w-3 h-3 text-indigo-600 shrink-0" />
-                            <span>{variantCount} Variants</span>
-                          </span>
+                            <span>{variantCount} {variantCount === 1 ? 'Variant' : 'Variants'} · View</span>
+                          </Link>
                         ) : (product.size || product.color) ? (
                           <span className="text-[10px] font-medium text-slate-600 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200">
                             {[product.size, product.color].filter(Boolean).join(' / ')}
@@ -512,47 +517,54 @@ export default function ProductsPage() {
                     </div>
 
                     {/* Bottom: Pricing Box & Stock status */}
-                    <div className="pt-2.5 mt-3 border-t border-slate-100/80 flex items-end justify-between">
-                      <div className="space-y-1">
+                    <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                      <div className="flex items-end justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Retail Price</span>
-                            {Number(product.mrp || 0) > 0 && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Retail Price</span>
+                            {Number(product.mrp || 0) > Number(retailPrice) && (
                               <span className="text-[10px] text-slate-400 font-medium line-through">
                                 MRP: {formatCurrency(product.mrp)}
                               </span>
                             )}
                           </div>
-                          <p className="text-base font-black text-slate-900 leading-tight">
+                          <p className="text-lg font-black text-slate-900 leading-tight mt-0.5">
                             {formatCurrency(retailPrice)}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2 text-[10px] text-slate-500 font-medium">
+
+                        <div className="text-right shrink-0">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                              isOutOfStock
+                                ? 'bg-rose-50 text-rose-600 border border-rose-200/70'
+                                : isLowStock
+                                ? 'bg-amber-50 text-amber-600 border border-amber-200/70'
+                                : 'bg-emerald-50 text-emerald-600 border border-emerald-200/70'
+                            }`}
+                          >
+                            {(isOutOfStock || isLowStock) && <AlertTriangle className="w-3 h-3 shrink-0" />}
+                            {stockQty} {product.unit || 'PCS'}
+                          </span>
+                          <p className="text-[9px] text-slate-400 uppercase font-bold tracking-wider mt-1">
+                            {isOutOfStock ? 'Out of Stock' : isLowStock ? 'Low Stock' : 'Available'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {(wholesalePrice > 0 || dealerPrice > 0 || purchasePrice > 0) && (
+                        <div className="bg-slate-50/80 rounded-xl px-2.5 py-2 border border-slate-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] text-slate-500 font-medium">
                           {wholesalePrice > 0 && (
                             <span>WS: <strong className="text-slate-700 font-bold">{formatCurrency(wholesalePrice)}</strong></span>
                           )}
                           {dealerPrice > 0 && (
                             <span>DLR: <strong className="text-slate-700 font-bold">{formatCurrency(dealerPrice)}</strong></span>
                           )}
-                        </div>
-                        {purchasePrice > 0 && (
-                          <p className="text-[10px] text-slate-400 font-medium">
-                            Cost: <span className="font-bold text-slate-700">{formatCurrency(purchasePrice)}</span>
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="text-right pl-2">
-                        <div className="flex items-center justify-end space-x-1">
-                          <span className={`text-xs font-black ${isLowStock ? 'text-rose-600' : 'text-emerald-600'}`}>
-                            {stockQty} {product.unit || 'PCS'}
-                          </span>
-                          {isLowStock && (
-                            <AlertTriangle className="w-3.5 h-3.5 text-rose-500" title="Low stock warning" />
+                          {purchasePrice > 0 && (
+                            <span>Cost: <strong className="text-slate-700 font-bold">{formatCurrency(purchasePrice)}</strong></span>
                           )}
                         </div>
-                        <p className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">Available</p>
-                      </div>
+                      )}
                     </div>
                   </div>
                 );

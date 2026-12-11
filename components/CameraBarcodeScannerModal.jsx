@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Camera, Zap, ZapOff, RefreshCw, AlertCircle, ScanLine } from 'lucide-react';
+import { Zap, ZapOff, RefreshCw, AlertCircle, X, SwitchCamera, Keyboard } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 
@@ -16,6 +16,7 @@ export default function CameraBarcodeScannerModal({
   isOpen,
   onClose,
   onScanSuccess,
+  scannedItems = [],
   title = 'Scan Product Barcode / QR Code',
   description = 'Point your camera at a barcode or QR code on the product label or screen.'
 }) {
@@ -28,6 +29,8 @@ export default function CameraBarcodeScannerModal({
   const [cameraError, setCameraError] = useState('');
   const [hasTorch, setHasTorch] = useState(false);
   const [isTorchOn, setIsTorchOn] = useState(false);
+  const [showManualInput, setShowManualInput] = useState(false);
+  const [manualCode, setManualCode] = useState('');
   const [availableCameras, setAvailableCameras] = useState([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [isInitializing, setIsInitializing] = useState(false);
@@ -336,131 +339,118 @@ export default function CameraBarcodeScannerModal({
     }
   }, [isOpen, selectedCameraId, startScanner, stopAllMedia]);
 
+  if (!isOpen) return null;
+
+  const handleSwitchCamera = () => {
+    if (availableCameras.length <= 1) return;
+    const currentIdx = availableCameras.findIndex((c) => c.deviceId === selectedCameraId);
+    const nextIdx = (currentIdx + 1) % availableCameras.length;
+    const nextId = availableCameras[nextIdx].deviceId;
+    setSelectedCameraId(nextId);
+    startScanner(nextId);
+  };
+
+  const handleManualSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = manualCode.trim();
+    if (!trimmed) return;
+    setManualCode('');
+    setShowManualInput(false);
+    if (onScanSuccess) onScanSuccess(trimmed);
+  };
+
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={title}
-      maxWidth="max-w-md"
-    >
-      <div className="space-y-4 p-1">
-        <p className="text-xs text-slate-500 text-center font-medium">
-          {description}
-        </p>
-
-        {cameraError ? (
-          <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 text-center space-y-2">
-            <div className="flex items-center justify-center space-x-1.5 font-bold">
-              <AlertCircle className="w-4 h-4 text-rose-600" />
-              <span>{cameraError}</span>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs sm:p-4">
+      <div className="relative w-full h-full sm:h-auto sm:max-w-lg bg-white sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between">
+        {/* Camera Preview Area */}
+        <div className="relative bg-slate-950 flex items-center justify-center h-[45vh] shrink-0 rounded-b-3xl sm:rounded-b-none overflow-hidden sm:flex-1 sm:h-auto sm:min-h-[440px]">
+          {cameraError ? (
+            <div className="p-6 text-center space-y-3">
+              <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
+              <p className="text-xs text-rose-200 max-w-xs mx-auto">{cameraError}</p>
+              <button
+                type="button"
+                onClick={() => startScanner(selectedCameraId || null)}
+                className="p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                aria-label="Retry Camera"
+              >
+                <RefreshCw className="w-5 h-5" />
+              </button>
             </div>
-            <p className="text-[11px] text-rose-600">
-              Check browser permissions, or enter the barcode or SKU number directly into the input.
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => startScanner(selectedCameraId || null)}
-              className="mt-2 text-xs"
-            >
-              <RefreshCw className="w-3.5 h-3.5 mr-1" />
-              Retry Camera
-            </Button>
-          </div>
-        ) : (
-          <div className="relative overflow-hidden rounded-2xl border-2 border-blue-500/50 bg-slate-950 shadow-2xl">
-            {/* Direct Video Element - Autoplay & PlaysInline */}
-            <video
-              ref={videoRef}
-              playsInline
-              muted
-              className="w-full h-[280px] sm:h-[330px] object-cover bg-black"
-            />
+          ) : (
+            <>
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                className="w-full h-full object-cover"
+              />
 
-            {/* Scanning Target Reticle */}
-            <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-              <div className="relative w-64 h-36 sm:w-72 sm:h-40 border-2 border-white/50 rounded-xl">
-                {/* 4 Corner Markers */}
-                <div className="absolute -top-1 -left-1 w-5 h-5 border-t-4 border-l-4 border-blue-500 rounded-tl-sm" />
-                <div className="absolute -top-1 -right-1 w-5 h-5 border-t-4 border-r-4 border-blue-500 rounded-tr-sm" />
-                <div className="absolute -bottom-1 -left-1 w-5 h-5 border-b-4 border-l-4 border-blue-500 rounded-bl-sm" />
-                <div className="absolute -bottom-1 -right-1 w-5 h-5 border-b-4 border-r-4 border-blue-500 rounded-br-sm" />
-
-                {/* Animated Red Laser Beam */}
-                <div className="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_12px_#ef4444] animate-pulse top-1/2 -translate-y-1/2" />
-
-                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap">
-                  <span className="text-[10px] font-extrabold tracking-widest text-emerald-300 bg-slate-950/85 px-2.5 py-1 rounded shadow uppercase">
-                    Align Barcode or QR
-                  </span>
+              {/* Simple Scanning Frame with 4 Blue Corner Guides & Subtle Scanning Line */}
+              <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                <div className="relative w-64 h-44 sm:w-72 sm:h-48">
+                  <div className="absolute top-0 left-0 w-7 h-7 border-t-4 border-l-4 border-blue-500 rounded-tl-xl" />
+                  <div className="absolute top-0 right-0 w-7 h-7 border-t-4 border-r-4 border-blue-500 rounded-tr-xl" />
+                  <div className="absolute bottom-0 left-0 w-7 h-7 border-b-4 border-l-4 border-blue-500 rounded-bl-xl" />
+                  <div className="absolute bottom-0 right-0 w-7 h-7 border-b-4 border-r-4 border-blue-500 rounded-br-xl" />
+                  <div className="absolute left-3 right-3 h-0.5 bg-blue-500/80 shadow-[0_0_10px_#3b82f6] animate-pulse top-1/2 -translate-y-1/2" />
                 </div>
               </div>
-            </div>
 
-            {/* In-view Camera Toolbar */}
-            <div className="absolute top-2.5 right-2.5 flex items-center space-x-1.5 z-10">
-              {hasTorch && (
-                <button
-                  type="button"
-                  onClick={toggleFlashlight}
-                  className={`p-2 rounded-xl backdrop-blur-md transition-colors ${
-                    isTorchOn
-                      ? 'bg-amber-400 text-slate-950 font-bold'
-                      : 'bg-slate-900/70 text-white hover:bg-slate-800/80'
-                  }`}
-                  title={isTorchOn ? 'Turn off Flashlight' : 'Turn on Flashlight'}
-                >
-                  {isTorchOn ? <Zap className="w-4 h-4 fill-slate-950" /> : <ZapOff className="w-4 h-4" />}
-                </button>
+              {isInitializing && (
+                <div className="absolute inset-0 bg-slate-950/60 flex items-center justify-center">
+                  <RefreshCw className="w-6 h-6 animate-spin text-blue-500" />
+                </div>
               )}
-            </div>
+            </>
+          )}
 
-            {/* Status Pill */}
-            <div className="absolute top-2.5 left-2.5 bg-slate-900/80 backdrop-blur-md text-[11px] font-semibold text-slate-200 px-2.5 py-1 rounded-lg flex items-center space-x-1.5">
-              <ScanLine className="w-3.5 h-3.5 text-blue-400 animate-spin" />
-              <span>{scannerStatusText}</span>
-            </div>
-
-            {isInitializing && (
-              <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center text-white text-xs space-x-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-blue-400" />
-                <span>Initializing camera sensor...</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Camera Selector (if user has front/back or multiple webcams) */}
-        {availableCameras.length > 1 && (
-          <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-            <span>Select Camera:</span>
-            <select
-              value={selectedCameraId}
-              onChange={handleCameraChange}
-              className="text-xs bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 max-w-[200px] truncate"
-            >
-              <option value="">Default (Rear Camera)</option>
-              {availableCameras.map((device, idx) => (
-                <option key={device.deviceId || idx} value={device.deviceId}>
-                  {device.label || `Camera ${idx + 1}`}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        <div className="flex justify-between items-center pt-3 border-t border-slate-100">
-          <span className="text-[11px] text-slate-400 font-mono">ZXing WASM & Barcode Ready</span>
-          <Button
+          {/* Top-Right Close Icon */}
+          <button
             type="button"
-            variant="outline"
             onClick={onClose}
+            aria-label="Close"
+            className="absolute top-4 right-4 z-10 p-2.5 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-md transition-colors cursor-pointer"
           >
-            Cancel
-          </Button>
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Mobile Scanned Products List (below half-screen scanner) */}
+        <div className="sm:hidden flex-1 overflow-y-auto bg-slate-50 border-t border-slate-100 p-3 space-y-2">
+          {scannedItems.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-xs text-slate-400">
+              No scanned products yet
+            </div>
+          ) : (
+            scannedItems.map((item, idx) => (
+              <div
+                key={item.cartItemId || item.id || idx}
+                className="bg-white rounded-xl border border-slate-200/80 px-3 py-2.5 flex items-center justify-between gap-2 shadow-2xs"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    {item.name || item.productName || 'Product'}
+                  </p>
+                  {item.variantName && (
+                    <p className="text-[10px] text-slate-500 truncate">{item.variantName}</p>
+                  )}
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="text-xs font-black text-blue-600">
+                    x{item.quantity || 1}
+                  </span>
+                  {item.price !== undefined && (
+                    <p className="text-[10px] font-semibold text-slate-500">
+                      ₹{Number(item.price || 0).toFixed(2)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
-    </Modal>
+    </div>
   );
 }

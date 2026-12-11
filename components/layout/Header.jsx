@@ -293,7 +293,7 @@ export function Header({ setIsMobileOpen }) {
   const subBadge = role === 'ADMIN' ? getSubscriptionBadge() : null;
 
   return (
-    <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 px-3 sm:px-6 flex items-center justify-between shadow-xs">
+    <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 lg:mx-4 lg:mt-3 lg:rounded-2xl lg:border lg:border-slate-200/80 lg:shadow-sm z-30 px-3 sm:px-6 flex items-center justify-between shadow-xs">
       {/* Left: Business Context & Logo Badge */}
       <div className="flex items-center space-x-2.5 sm:space-x-3">
         <Badge variant="indigo" className="inline-flex shrink-0">
