@@ -214,38 +214,27 @@ function ForgotPasswordForm() {
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/50 text-slate-900 relative flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden select-none">
-      {/* Soft Ambient Background Elements */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-blue-300/30 to-indigo-300/30 blur-[130px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-[350px] h-[350px] bg-sky-200/40 blur-[100px] rounded-full pointer-events-none" />
-
-      {/* Grid Pattern Overlay */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f080_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f080_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] pointer-events-none" />
-
-      <div className="w-full sm:max-w-md relative z-10">
-        <div className="bg-white/95 backdrop-blur-xl py-8 px-6 sm:px-10 rounded-3xl border border-white/80 shadow-2xl shadow-slate-200/80">
-          <div className="text-center mb-6">
-            <div className="flex justify-center mb-4 transform hover:scale-105 transition-transform duration-300">
+    <div className="min-h-screen bg-[#F5F7FB] text-[#111827] flex flex-col justify-center items-center py-8 px-4 sm:px-6 font-sans">
+      <div className="w-full max-w-sm">
+        <div className="bg-white py-7 px-6 sm:px-8 rounded-2xl border border-[#E2E8F0] shadow-sm">
+          <div className="text-center mb-5">
+            <div className="flex justify-center mb-2.5">
               <img
                 src="/logo.png"
-                alt="VEXA TECH"
+                alt="VEXA Invoice"
                 onError={(e) => {
                   if (e.currentTarget.src !== window.location.origin + '/vexa-logo.png') {
                     e.currentTarget.src = '/vexa-logo.png';
                   }
                 }}
-                className="h-20 w-auto object-contain drop-shadow-sm"
+                className="h-11 w-auto object-contain rounded-xl"
               />
             </div>
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold mb-2">
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>Password Recovery</span>
-            </div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              Reset Your Password
+            <h2 className="text-xl font-bold tracking-tight text-[#111827]">
+              Forgot Password
             </h2>
-            <p className="mt-1 text-xs font-medium text-slate-500">
-              Recover access to your VEXA Invoice account securely
+            <p className="mt-1 text-xs text-[#64748B]">
+              Enter your registered email to receive a reset code
             </p>
           </div>
 
