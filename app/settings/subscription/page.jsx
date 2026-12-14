@@ -315,7 +315,7 @@ function SubscriptionBillingContent() {
       const rzpInstance = new RazorpayConstructor(options);
       rzpInstance.open();
     } catch (err) {
-      if (err.response?.status === 409 || err.response?.data?.code === 'ACTIVE_SUBSCRIPTION_EXISTS') {
+      if (err.response?.status === 409 || err.response?.data?.code === 'ACTIVE_SUBSCRIPTION_EXISTS' || err.response?.data?.code === 'LIFETIME_ALREADY_ACTIVE') {
         setActiveSubAlertModal(true);
         setProcessing(false);
         return;

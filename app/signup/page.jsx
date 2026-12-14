@@ -3,9 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import {
   Building,
   Mail,
@@ -15,40 +12,55 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
+  ArrowLeft,
   AlertCircle,
-  ShieldCheck,
   CheckCircle2,
-  Sparkles
+  Check
 } from 'lucide-react';
 import { authService } from '@/services/authService';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
-const signupSchema = z
-  .object({
-    business_name: z.string().min(2, 'Company name must be at least 2 characters'),
-    name: z.string().min(2, 'Full name must be at least 2 characters'),
-    email: z.string().email('Please enter a valid email address'),
-    phone: z.string().min(10, 'Phone number must be at least 10 digits'),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
-    confirm_password: z.string().min(1, 'Please confirm your password')
-  })
-  .refine((data) => data.password === data.confirm_password, {
-    message: 'Passwords do not match',
-    path: ['confirm_password']
-  });
+const BUSINESS_TYPES = [
+  { id: 'RETAIL', label: 'Retail' },
+  { id: 'WHOLESALE', label: 'Wholesale' },
+  { id: 'GARMENT_TEXTILE', label: 'Garments & Textiles' },
+  { id: 'OTHER', label: 'Other' }
+];
+
+const STEPS = [
+  { id: 1, label: 'Business Details' },
+  { id: 2, label: 'Account Details' },
+  { id: 3, label: 'Verification' }
+];
 
 export default function SignupPage() {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading: authLoading, logout } = useAuth();
+  const { logout } = useAuth();
 
+  const [step, setStep] = useState(1);
+  const [businessName, setBusinessName] = useState('');
+  const [ownerName, setOwnerName] = useState('');
+  const [businessType, setBusinessType] = useState('GARMENT_TEXTILE');
+
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [agreeTerms, setAgreeTerms] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const [regId, setRegId] = useState('');
+  const [otp, setOtp] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [isSuccess, setIsSuccess] = useState(false);
+
   const [apiError, setApiError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  // If user explicitly visits /signup, clear any existing session so they can register a new account cleanly
+  // Clear any existing session when visiting /signup
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const hasToken = sessionStorage.getItem('vexa_token') || localStorage.getItem('vexa_token');
@@ -64,233 +76,407 @@ export default function SignupPage() {
     }
   }, [logout]);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors }
-  } = useForm({
-    resolver: zodResolver(signupSchema),
-    defaultValues: {
-      business_name: '',
-      name: '',
-      email: '',
-      phone: '',
-      password: '',
-      confirm_password: ''
-    }
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
+
+  const buildPayload = () => ({
+    business_name: businessName.trim(),
+    admin_name: ownerName.trim(),
+    owner_name: ownerName.trim(),
+    business_type: businessType,
+    email: email.trim().toLowerCase(),
+    phone: phone.trim(),
+    password
   });
 
-  const onSubmit = async (values) => {
+  const handleStep1Continue = (e) => {
+    e.preventDefault();
     setApiError('');
+    if (businessName.trim().length < 2) {
+      setApiError('Business name must be at least 2 characters.');
+      return;
+    }
+    if (ownerName.trim().length < 2) {
+      setApiError('Business owner name must be at least 2 characters.');
+      return;
+    }
+    setStep(2);
+  };
+
+  const handleStep2Continue = async (e) => {
+    e.preventDefault();
+    setApiError('');
+    const emailTrimmed = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
+      setApiError('Please enter a valid email address.');
+      return;
+    }
+    if (phone.trim().length < 10) {
+      setApiError('Mobile number must be at least 10 digits.');
+      return;
+    }
+    if (password.length < 6) {
+      setApiError('Password must be at least 6 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setApiError('Passwords do not match.');
+      return;
+    }
+    if (!agreeTerms) {
+      setApiError('Please agree to the Terms of Service and Privacy Policy.');
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const payload = {
-        business_name: values.business_name.trim(),
-        admin_name: values.name.trim(),
-        owner_name: values.name.trim(),
-        email: values.email.trim().toLowerCase(),
-        phone: values.phone.trim(),
-        password: values.password
-      };
-
+      const payload = buildPayload();
       const res = await authService.sendOtp(payload.email, payload.admin_name, payload);
-
       if (res.success || res.data) {
-        const regId = res.data?.id || res.id;
-        // Store pending signup data in sessionStorage for /verify-email and resend support
+        const newRegId = res.data?.id || res.id || '';
+        setRegId(newRegId);
         if (typeof window !== 'undefined') {
-          if (regId) sessionStorage.setItem('vexa_pending_signup_id', regId);
+          if (newRegId) sessionStorage.setItem('vexa_pending_signup_id', newRegId);
           sessionStorage.setItem('vexa_pending_signup_email', payload.email);
           sessionStorage.setItem('vexa_pending_signup_name', payload.admin_name);
           sessionStorage.setItem('vexa_pending_signup_payload', JSON.stringify(payload));
         }
-        if (regId) {
-          router.push(`/verify-email?id=${encodeURIComponent(regId)}`);
-        } else {
-          router.push('/verify-email');
-        }
+        setResendCooldown(60);
+        setStep(3);
       }
     } catch (err) {
-      setApiError(err.message || 'Failed to submit registration. Please check your details.');
+      setApiError(err?.response?.data?.message || err.message || 'Failed to send verification OTP.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || isLoading) return;
+    setApiError('');
+    setIsLoading(true);
+    try {
+      const payload = buildPayload();
+      const res = await authService.sendOtp(payload.email, payload.admin_name, payload);
+      const newRegId = res.data?.id || res.id || regId;
+      setRegId(newRegId);
+      setResendCooldown(60);
+    } catch (err) {
+      setApiError(err?.response?.data?.message || err.message || 'Failed to resend OTP.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerifyAndCreate = async (e) => {
+    e.preventDefault();
+    setApiError('');
+    if (otp.trim().length !== 6) {
+      setApiError('Please enter the 6-digit verification code.');
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const payload = buildPayload();
+      const res = await authService.verifyOtp({
+        id: regId || undefined,
+        email: payload.email,
+        otp: otp.trim(),
+        registrationData: payload
+      });
+      const data = res?.data || res;
+      if (data?.token && typeof window !== 'undefined') {
+        localStorage.setItem('vexa_token', data.token);
+        if (data.user) localStorage.setItem('vexa_user', JSON.stringify(data.user));
+        if (data.business) localStorage.setItem('vexa_business', JSON.stringify(data.business));
+      }
+      setIsSuccess(true);
+      setTimeout(() => {
+        router.push('/company/admin/settings/subscription');
+      }, 1200);
+    } catch (err) {
+      setApiError(err?.response?.data?.message || err.message || 'Invalid or expired OTP.');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/50 text-slate-900 relative flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden select-none">
-      {/* Soft Ambient Background Elements */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-gradient-to-tr from-indigo-300/30 to-blue-300/30 blur-[140px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-10 left-10 w-[400px] h-[400px] bg-sky-200/40 blur-[110px] rounded-full pointer-events-none" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f080_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f080_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] pointer-events-none" />
-
-      <div className="w-full sm:max-w-xl relative z-10">
-        <div className="bg-white/95 backdrop-blur-xl py-8 px-6 sm:px-10 rounded-3xl border border-white/80 shadow-2xl shadow-slate-200/80">
+    <div className="min-h-screen bg-[#F5F7FB] text-slate-900 flex flex-col justify-center items-center py-10 px-4 sm:px-6 font-sans">
+      <div className="w-full max-w-md">
+        <div className="bg-white py-8 px-6 sm:px-8 rounded-2xl border border-slate-200/80 shadow-sm">
           {/* Header */}
           <div className="text-center mb-6">
-            <div className="flex justify-center mb-3 transform hover:scale-105 transition-transform duration-300">
+            <div className="flex justify-center mb-3">
               <img
                 src="/logo.png"
-                alt="VEXA TECH"
+                alt="VEXA Invoice"
                 onError={(e) => {
                   if (e.currentTarget.src !== window.location.origin + '/vexa-logo.png') {
                     e.currentTarget.src = '/vexa-logo.png';
                   }
                 }}
-                className="h-16 w-auto object-contain drop-shadow-md"
+                className="h-12 w-auto object-contain rounded-xl"
               />
             </div>
-            <h2 className="text-2xl font-black tracking-tight text-slate-900">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
               Create Your Business Account
-            </h2>
-            <p className="mt-1 text-xs font-medium text-slate-500">
-              Register your company to get started with VEXA Invoice
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Get started with VEXA Invoice in 3 simple steps
             </p>
           </div>
 
+          {/* 3-Step Progress Indicator */}
+          <div className="flex items-center justify-between mb-6 px-1">
+            {STEPS.map((s, idx) => {
+              const isCompleted = step > s.id || isSuccess;
+              const isCurrent = step === s.id && !isSuccess;
+              return (
+                <React.Fragment key={s.id}>
+                  <div className="flex flex-col items-center text-center">
+                    <div
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                        isCompleted
+                          ? 'bg-emerald-500 text-white'
+                          : isCurrent
+                          ? 'bg-[#2563EB] text-white'
+                          : 'bg-slate-100 text-slate-400'
+                      }`}
+                    >
+                      {isCompleted ? <Check className="w-3.5 h-3.5" /> : s.id}
+                    </div>
+                    <span
+                      className={`text-[10px] font-semibold mt-1 ${
+                        isCurrent ? 'text-[#2563EB]' : isCompleted ? 'text-emerald-600' : 'text-slate-400'
+                      }`}
+                    >
+                      {s.label}
+                    </span>
+                  </div>
+                  {idx < STEPS.length - 1 && (
+                    <div className={`flex-1 h-0.5 mx-2 -mt-4 ${step > s.id ? 'bg-emerald-500' : 'bg-slate-200'}`} />
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
+
           {apiError && (
-            <div className="mb-5 p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs font-medium text-rose-700 flex items-center space-x-2 animate-in fade-in duration-200">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{apiError}</span>
             </div>
           )}
 
-          <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* 1. Company Name */}
+          {isSuccess ? (
+            <div className="py-8 text-center space-y-3">
+              <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <h2 className="text-base font-bold text-slate-900">Account Created!</h2>
+              <p className="text-xs text-slate-500">Redirecting to your dashboard...</p>
+            </div>
+          ) : step === 1 ? (
+            <form onSubmit={handleStep1Continue} className="space-y-4">
               <Input
-                label="Company Name *"
+                label="Business Name *"
                 placeholder="Enter your business name"
                 icon={Building}
-                error={errors.business_name?.message}
-                {...register('business_name')}
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                required
               />
-
-              {/* 2. Full Name (Owner) */}
               <Input
-                label="Full Name (Company Owner) *"
-                placeholder="Enter Your Full Name"
+                label="Business Owner Name *"
+                placeholder="Enter owner full name"
                 icon={User}
-                error={errors.name?.message}
-                {...register('name')}
+                value={ownerName}
+                onChange={(e) => setOwnerName(e.target.value)}
+                required
               />
-
-              {/* 3. Email Address */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Business Type *
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {BUSINESS_TYPES.map((type) => (
+                    <button
+                      key={type.id}
+                      type="button"
+                      onClick={() => setBusinessType(type.id)}
+                      className={`py-2.5 px-3 rounded-xl text-xs font-semibold border text-left transition-colors cursor-pointer ${
+                        businessType === type.id
+                          ? 'bg-blue-50 border-[#2563EB] text-[#2563EB]'
+                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {type.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Button
+                type="submit"
+                className="w-full h-11 bg-[#2563EB] hover:bg-blue-700 text-white font-bold rounded-xl mt-2"
+              >
+                Continue <ArrowRight className="w-4 h-4 ml-1.5" />
+              </Button>
+            </form>
+          ) : step === 2 ? (
+            <form onSubmit={handleStep2Continue} className="space-y-4">
               <Input
                 label="Email Address *"
                 type="email"
                 placeholder="owner@yourcompany.com"
                 icon={Mail}
-                error={errors.email?.message}
-                {...register('email')}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
               />
-
-              {/* 4. Phone Number */}
               <Input
-                label="Phone Number *"
+                label="Mobile Number *"
                 type="tel"
                 placeholder="10-digit mobile number"
                 icon={Phone}
-                error={errors.phone?.message}
-                {...register('phone')}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
               />
-
-              {/* 5. Password */}
               <div className="relative">
                 <Input
                   label="Password *"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="At least 6 characters"
                   icon={Lock}
-                  error={errors.password?.message}
-                  {...register('password')}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-9 text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute right-3 top-8 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-
-              {/* 6. Confirm Password */}
               <div className="relative">
                 <Input
                   label="Confirm Password *"
                   type={showConfirmPassword ? 'text' : 'password'}
                   placeholder="Re-enter password"
                   icon={Lock}
-                  error={errors.confirm_password?.message}
-                  {...register('confirm_password')}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-9 text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute right-3 top-8 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-            </div>
-
-            <div className="flex items-start space-x-2.5 pt-1">
-              <input
-                id="termsAccepted"
-                type="checkbox"
-                required
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-              />
-              <label htmlFor="termsAccepted" className="text-xs text-slate-600 leading-relaxed cursor-pointer">
-                I agree to the{' '}
-                <a
-                  href="https://vexainvoice.vexatech.in/terms-of-service"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-bold text-blue-600 hover:underline"
-                >
-                  Terms of Service
-                </a>{' '}
-                and{' '}
-                <a
-                  href="https://vexainvoice.vexatech.in/privacy-policy"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-bold text-blue-600 hover:underline"
-                >
-                  Privacy Policy
-                </a>
-                .
+              <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={agreeTerms}
+                  onChange={(e) => setAgreeTerms(e.target.checked)}
+                  className="rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
+                />
+                <span>
+                  I agree to the{' '}
+                  <Link href="/terms" className="text-[#2563EB] font-semibold hover:underline">
+                    Terms of Service
+                  </Link>{' '}
+                  and{' '}
+                  <Link href="/privacy" className="text-[#2563EB] font-semibold hover:underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
               </label>
-            </div>
+              <div className="flex gap-2.5 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setApiError('');
+                    setStep(1);
+                  }}
+                  className="w-1/3 h-11 rounded-xl font-semibold"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-1" /> Back
+                </Button>
+                <Button
+                  type="submit"
+                  isLoading={isLoading}
+                  className="w-2/3 h-11 bg-[#2563EB] hover:bg-blue-700 text-white font-bold rounded-xl"
+                >
+                  Continue <ArrowRight className="w-4 h-4 ml-1.5" />
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyAndCreate} className="space-y-4">
+              <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs text-slate-700">
+                We sent a 6-digit verification code to{' '}
+                <span className="font-bold text-slate-900">{email.trim().toLowerCase()}</span>
+              </div>
+              <Input
+                label="Verification Code (OTP) *"
+                type="text"
+                maxLength={6}
+                placeholder="Enter 6-digit OTP"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="text-center tracking-[0.35em] font-bold text-base"
+                required
+              />
+              <div className="flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  onClick={handleResendOtp}
+                  disabled={resendCooldown > 0 || isLoading}
+                  className="font-semibold text-[#2563EB] hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer"
+                >
+                  {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : 'Resend OTP'}
+                </button>
+              </div>
+              <div className="flex gap-2.5 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setApiError('');
+                    setStep(2);
+                  }}
+                  className="w-1/3 h-11 rounded-xl font-semibold"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-1" /> Back
+                </Button>
+                <Button
+                  type="submit"
+                  isLoading={isLoading}
+                  className="w-2/3 h-11 bg-[#2563EB] hover:bg-blue-700 text-white font-bold rounded-xl"
+                >
+                  Verify & Create Account
+                </Button>
+              </div>
+            </form>
+          )}
 
-            <Button
-              type="submit"
-              className="w-full h-11 text-sm font-bold shadow-lg shadow-blue-500/25 mt-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl transition-all duration-200 active:scale-[0.99]"
-              isLoading={isLoading}
-            >
-              Create Account & Verify OTP
-              <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
-          </form>
-
-          <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-            <p className="text-xs text-slate-600 font-medium">
-              Existing account?{' '}
-              <Link href="/login" className="font-bold text-blue-600 hover:text-blue-700 hover:underline transition-colors">
-                Sign In
-              </Link>
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-8 text-center flex items-center justify-center">
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-slate-200/90 shadow-xs hover:border-blue-300 transition-all duration-200 group">
-            <Sparkles className="w-4 h-4 text-blue-600 transition-transform group-hover:scale-110" />
-            <span className="text-xs font-semibold text-slate-700 tracking-wide">
-              A <span className="text-blue-600 font-bold">Vexa Tech</span> Product
-            </span>
-          </div>
+          <p className="text-center text-xs text-slate-500 mt-6">
+            Existing account?{' '}
+            <Link href="/login" className="text-[#2563EB] font-bold hover:underline">
+              Sign In
+            </Link>
+          </p>
         </div>
       </div>
     </div>

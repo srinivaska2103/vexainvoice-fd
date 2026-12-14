@@ -196,21 +196,18 @@ export default function ReportsPage() {
     <ProtectedRoute permissions={['reports.sales', 'reports.purchases', 'reports.stock', 'reports.customers', 'reports.suppliers', 'reports.payments']}>
       <DashboardLayout>
         <div className="space-y-6 pb-16">
-          {/* Header */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          {/* Compact Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2.5">
-                <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
-                  <BarChart3 className="w-6 h-6" />
-                </div>
-                <span>Business Reports & Analytics</span>
+              <h1 className="text-xl font-bold text-[#111827] tracking-tight">
+                Business Reports
               </h1>
-              <p className="text-xs text-slate-500 mt-1">
-                Comprehensive revenue insights, product sales performance, customer analytics, and date filtering.
+              <p className="text-xs text-[#64748B] mt-0.5">
+                Understand your business performance at a glance.
               </p>
             </div>
 
-            <div className="flex items-center space-x-2.5 self-start lg:self-auto">
+            <div className="flex items-center space-x-2.5 self-start sm:self-auto">
               <div className="relative">
                 <button
                   type="button"
@@ -377,88 +374,65 @@ export default function ReportsPage() {
             </div>
           </div>
 
-          {/* Metrics Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
+          {/* 4 Main KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Revenue</span>
-                <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-                  <IndianRupee className="w-5 h-5" />
+                <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Total Sales</span>
+                <div className="p-2 rounded-xl bg-blue-50 text-[#2563EB]">
+                  <IndianRupee className="w-4 h-4" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900">
+              <div className="text-2xl font-extrabold text-[#111827]">
                 ₹{Number(totalRevenue).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
-              <span className="text-xs text-emerald-600 font-bold flex items-center">
-                <TrendingUp className="w-3.5 h-3.5 mr-1" /> Active Revenue Period
+              <span className="text-xs text-[#64748B] font-medium block">
+                Completed sales revenue
               </span>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
+            <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Invoices</span>
-                <div className="p-2 rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
-                  <ReceiptIndianRupee className="w-5 h-5" />
+                <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Total Invoices</span>
+                <div className="p-2 rounded-xl bg-blue-50 text-[#2563EB]">
+                  <ReceiptIndianRupee className="w-4 h-4" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900">
+              <div className="text-2xl font-extrabold text-[#111827]">
                 {totalInvoices}
               </div>
-              <span className="text-xs text-blue-600 font-bold">Completed Transactions</span>
+              <span className="text-xs text-[#64748B] font-medium block">
+                Completed invoices
+              </span>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
+            <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total GST Value</span>
-                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
-                  <Percent className="w-5 h-5" />
+                <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Collected Payments</span>
+                <div className="p-2 rounded-xl bg-emerald-50 text-[#16A34A]">
+                  <TrendingUp className="w-4 h-4" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold text-indigo-600">
-                ₹{Number(totalGstValue).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <div className="text-2xl font-extrabold text-[#16A34A]">
+                ₹{Math.max(0, Number(totalRevenue || 0) - Number(totalReceivables || 0)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
-              <span className="text-xs text-indigo-600 font-bold">Collected Tax Liability</span>
+              <span className="text-xs text-[#64748B] font-medium block">
+                Payments received
+              </span>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
+            <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Customer Receivables</span>
-                <div className="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-                  <Wallet className="w-5 h-5" />
+                <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Outstanding</span>
+                <div className="p-2 rounded-xl bg-amber-50 text-[#F59E0B]">
+                  <Wallet className="w-4 h-4" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold text-amber-600">
+              <div className="text-2xl font-extrabold text-[#F59E0B]">
                 ₹{Number(totalReceivables).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
-              <span className="text-xs text-amber-700 font-bold">Uncollected Payments</span>
-            </div>
-
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Stock Valuation</span>
-                <div className="p-2 rounded-xl bg-purple-50 text-purple-600 border border-purple-100">
-                  <Boxes className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="text-2xl font-extrabold text-slate-900">
-                ₹{Number(stockValuation).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-              <span className="text-xs text-purple-600 font-bold">Inventory Asset Value</span>
-            </div>
-
-            {/* CARD 6: SALES RETURNS */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Sales Returns</span>
-                <div className="p-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-100">
-                  <RotateCcw className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="text-2xl font-extrabold text-rose-600">
-                ₹{Number(totalSalesReturnsValue).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-              <span className="text-xs text-rose-600 font-bold flex items-center">
-                {salesReturnsList.length} Restocked Returns
+              <span className="text-xs text-[#64748B] font-medium block">
+                Pending customer payments
               </span>
             </div>
           </div>

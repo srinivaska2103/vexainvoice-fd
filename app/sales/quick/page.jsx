@@ -7,6 +7,7 @@ import {
   X, 
   Search, 
   Scan, 
+  Package,
   Plus, 
   Minus, 
   Trash2, 
@@ -630,12 +631,36 @@ function QuickBillContent() {
             </div>
 
             {isLoading ? (
-              <div className="p-12 text-center">
-                <Spinner size="md" />
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
+                {Array.from({ length: 8 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-2xl bg-white border border-slate-200/80 space-y-3 animate-pulse"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="h-3 w-14 bg-slate-200 rounded-md" />
+                      <div className="h-3 w-8 bg-slate-100 rounded-md" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="h-4 w-3/4 bg-slate-200 rounded-md" />
+                      <div className="h-3 w-1/2 bg-slate-100 rounded-md" />
+                    </div>
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                      <div className="h-4 w-12 bg-slate-200 rounded-md" />
+                      <div className="h-3 w-10 bg-slate-100 rounded-md" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : filteredProducts.length === 0 ? (
-              <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-xs">
-                No matching products found. Type above or scan a barcode.
+              <div className="bg-white p-10 rounded-2xl border border-dashed border-slate-200 text-center space-y-2">
+                <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+                  <Package className="w-5 h-5" />
+                </div>
+                <p className="text-sm font-bold text-slate-800">No products found</p>
+                <p className="text-xs text-slate-500 max-w-xs mx-auto">
+                  Search by product name or SKU, or scan a barcode to add items to the bill.
+                </p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
@@ -1061,6 +1086,32 @@ function QuickBillContent() {
               value={newCustomerForm.email}
               onChange={(e) => setNewCustomerForm({ ...newCustomerForm, email: e.target.value })}
             />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+              Customer Type
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { id: 'RETAIL', label: 'Retail' },
+                { id: 'WHOLESALE', label: 'Wholesale' },
+                { id: 'DEALER', label: 'Dealer' },
+                { id: 'SHOP_CUSTOMER', label: 'Shop Customer' }
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setNewCustomerForm({ ...newCustomerForm, customer_type: t.id })}
+                  className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                    newCustomerForm.customer_type === t.id
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/40'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
             <Button type="button" variant="outline" onClick={() => setIsNewCustomerModalOpen(false)}>

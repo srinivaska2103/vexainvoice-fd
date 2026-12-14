@@ -475,17 +475,11 @@ function NewProductContent() {
 
       const response = await productService.createProduct(payload);
       const createdItem = response.data || response;
-      if (response.success || response.data) {
-        toastSuccess('Product created successfully!');
-        setCreatedProductDetails({
-          id: createdItem?.id,
-          name: payload.name,
-          sku: createdItem?.sku || payload.sku || 'N/A',
-          brand: selectedBrandObj?.name || 'Default Brand',
-          variantsCount: payload.variants.length,
-          retailPrice: payload.retail_price,
-          unit: payload.unit
-        });
+      if (response.success || response.data || createdItem?.id) {
+        toastSuccess('Product Created Successfully! Your product and variants have been saved successfully.');
+        setTimeout(() => {
+          window.location.assign('/company/admin/products/');
+        }, 400);
       }
     } catch (err) {
       const existingId = err.data?.data?.existingProductId || err.data?.existingProductId;

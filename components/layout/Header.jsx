@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { emailService } from '@/services/emailService';
+import { getRolePath } from '@/lib/permissions';
 import { stockService } from '@/services/stockService';
 import { subscriptionService } from '@/services/subscriptionService';
 
@@ -416,7 +417,7 @@ export function Header({ setIsMobileOpen }) {
           )}
         </div>
 
-        <Link href="/sales/quick">
+        <Link href={getRolePath(role, user?.custom_role?.slug || user?.role_slug, 'sales/quick')}>
           <Button size="sm" className="hidden sm:inline-flex bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-xs">
             <Plus className="w-4 h-4 mr-1.5" />
             New Sale

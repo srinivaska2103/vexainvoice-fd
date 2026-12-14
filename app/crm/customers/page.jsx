@@ -413,7 +413,7 @@ function CrmCustomersContent() {
               </span>
             </div>
             <p className="text-xs text-slate-500 font-medium mt-1 sm:mt-0.5 leading-relaxed">
-              Live customer analytics, purchase behavior, lifetime value & automated follow-ups
+              Understand customers. Predict purchases. Grow revenue.
             </p>
           </div>
         </div>
@@ -446,59 +446,140 @@ function CrmCustomersContent() {
       </div>
 
       {/* Modern KPI Summary Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
-          <div className="space-y-0.5 sm:space-y-1 min-w-0 pr-2">
-            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Total Customers</p>
-            <p className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">
-              {pagination.total || customers.length}
-            </p>
-            <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium truncate">Active directory</p>
-          </div>
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
-            <Users className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
-        </div>
+      {(() => {
+        const totalCust = pagination.total || customers.length;
+        const repeatCust = customers.filter(c => (c.totalOrders || 0) > 1).length;
+        const repeatPct = customers.length > 0 ? Math.round((repeatCust / customers.length) * 100) : 0;
+        const totalRev = customers.reduce((sum, c) => sum + (c.totalSpent || 0), 0);
+        const avgLtv = customers.length > 0 ? totalRev / customers.length : 0;
+        const totalOut = customers.reduce((sum, c) => sum + (c.outstanding || 0), 0);
+        const outCount = customers.filter(c => (c.outstanding || 0) > 0).length;
 
-        <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
-          <div className="space-y-0.5 sm:space-y-1 min-w-0 pr-2">
-            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Shop Customers</p>
-            <p className="text-lg sm:text-2xl font-black text-indigo-600 tracking-tight">
-              {customers.filter(c => c.customer_type === 'BUSINESS' || c.customer_type === 'SHOP').length}
-            </p>
-            <p className="text-[10px] sm:text-[11px] text-indigo-500 font-medium truncate">Store clients</p>
-          </div>
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
-            <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
-        </div>
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
+              <div className="space-y-0.5 sm:space-y-1 min-w-0 pr-2">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Total Customers</p>
+                <p className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">{totalCust}</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium truncate">Active directory</p>
+              </div>
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                <Users className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+            </div>
 
-        <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
-          <div className="space-y-0.5 sm:space-y-1 min-w-0 pr-2">
-            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Total Revenue</p>
-            <p className="text-lg sm:text-2xl font-black text-emerald-600 tracking-tight truncate">
-              {formatCurrency(customers.reduce((sum, c) => sum + (c.totalSpent || 0), 0))}
-            </p>
-            <p className="text-[10px] sm:text-[11px] text-emerald-600/80 font-medium truncate">Cumulative sales</p>
-          </div>
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
-            <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
-        </div>
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
+              <div className="space-y-0.5 sm:space-y-1 min-w-0 pr-2">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Repeat Customers</p>
+                <p className="text-lg sm:text-2xl font-black text-indigo-600 tracking-tight">{repeatCust}</p>
+                <p className="text-[10px] sm:text-[11px] text-indigo-500 font-medium truncate">{repeatPct}% repeat rate</p>
+              </div>
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+            </div>
 
-        <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
-          <div className="space-y-0.5 sm:space-y-1 min-w-0 pr-2">
-            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Outstanding</p>
-            <p className={`text-lg sm:text-2xl font-black tracking-tight truncate ${customers.reduce((sum, c) => sum + (c.outstanding || 0), 0) > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
-              {formatCurrency(customers.reduce((sum, c) => sum + (c.outstanding || 0), 0))}
-            </p>
-            <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium truncate">Receivables</p>
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
+              <div className="space-y-0.5 sm:space-y-1 min-w-0 pr-2">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Customer Revenue</p>
+                <p className="text-lg sm:text-2xl font-black text-emerald-600 tracking-tight truncate">{formatCurrency(totalRev)}</p>
+                <p className="text-[10px] sm:text-[11px] text-emerald-600/80 font-medium truncate">Avg LTV: {formatCurrency(avgLtv)}</p>
+              </div>
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
+              <div className="space-y-0.5 sm:space-y-1 min-w-0 pr-2">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Outstanding</p>
+                <p className={`text-lg sm:text-2xl font-black tracking-tight truncate ${totalOut > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                  {formatCurrency(totalOut)}
+                </p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium truncate">{outCount} with balance</p>
+              </div>
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0">
+                <ReceiptIndianRupee className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+            </div>
           </div>
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0">
-            <ReceiptIndianRupee className="w-4 h-4 sm:w-5 sm:h-5" />
+        );
+      })()}
+
+      {/* Customer Analytics Section */}
+      {customers.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Customer Segmentation */}
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Customer Segmentation</h3>
+            <div className="space-y-2.5">
+              {[
+                { label: 'Retail', count: customers.filter(c => (c.customer_type || 'RETAIL') === 'RETAIL').length, color: 'bg-blue-600' },
+                { label: 'Wholesale', count: customers.filter(c => c.customer_type === 'WHOLESALE').length, color: 'bg-indigo-600' },
+                { label: 'Dealer', count: customers.filter(c => c.customer_type === 'DEALER').length, color: 'bg-emerald-600' },
+                { label: 'Shop Customers', count: customers.filter(c => c.customer_type === 'BUSINESS' || c.customer_type === 'SHOP' || c.customer_type === 'SHOP_CUSTOMER').length, color: 'bg-amber-500' }
+              ].map((seg) => {
+                const pct = customers.length > 0 ? Math.round((seg.count / customers.length) * 100) : 0;
+                return (
+                  <div key={seg.label} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-semibold text-slate-700">{seg.label}</span>
+                      <span className="font-bold text-slate-900">{seg.count} ({pct}%)</span>
+                    </div>
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className={`h-full ${seg.color} rounded-full`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Top Customers */}
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Top Customers</h3>
+            <div className="divide-y divide-slate-100">
+              {[...customers]
+                .sort((a, b) => (b.totalSpent || 0) - (a.totalSpent || 0))
+                .slice(0, 5)
+                .map((c) => (
+                  <div key={c.id} className="py-2 flex items-center justify-between text-xs">
+                    <div className="min-w-0 pr-2">
+                      <p className="font-bold text-slate-900 truncate">{c.name}</p>
+                      <p className="text-[10px] text-slate-400">{c.totalOrders || 0} orders</p>
+                    </div>
+                    <span className="font-black text-slate-900 shrink-0">{formatCurrency(c.totalSpent || 0)}</span>
+                  </div>
+                ))}
+            </div>
+          </div>
+
+          {/* Customer Activity */}
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Customer Activity</h3>
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <div className="bg-blue-50/70 border border-blue-100 rounded-xl p-3 text-center">
+                <p className="text-lg font-black text-blue-700">
+                  {customers.filter(c => (c.totalOrders || 0) <= 1).length}
+                </p>
+                <p className="text-[10px] font-bold text-slate-600 uppercase mt-0.5">New</p>
+              </div>
+              <div className="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3 text-center">
+                <p className="text-lg font-black text-emerald-700">
+                  {customers.filter(c => (c.totalOrders || 0) > 1).length}
+                </p>
+                <p className="text-[10px] font-bold text-slate-600 uppercase mt-0.5">Repeat</p>
+              </div>
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
+                <p className="text-lg font-black text-slate-700">
+                  {customers.filter(c => c.is_active === false || (c.totalOrders || 0) === 0).length}
+                </p>
+                <p className="text-[10px] font-bold text-slate-500 uppercase mt-0.5">Inactive</p>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Modern Filter Chips & Search Bar */}
       <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3.5">

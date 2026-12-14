@@ -134,26 +134,26 @@ export function RoleLoginForm({ roleSlug, roleData, onRoleError }) {
 
         <Button
           type="submit"
-          className="w-full h-11 text-sm font-semibold shadow-lg shadow-blue-500/20 mt-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl transition-all duration-200 active:scale-[0.99]"
+          className="w-full h-11 text-sm font-semibold mt-2 bg-[#2563EB] hover:bg-blue-700 text-white rounded-xl transition-colors"
           isLoading={isLoading}
         >
-          {roleData ? `Sign In as ${roleData.name}` : 'Sign In to Dashboard'}
+          Sign In
           <ArrowRight className="w-4 h-4 ml-2" />
         </Button>
       </form>
 
-      {/* Role Notice & Security Info (NO Create New Account Link on Role Login) */}
-      <div className="mt-6 pt-5 border-t border-slate-100 text-center space-y-2">
+      {/* Footer */}
+      <div className="mt-5 pt-4 border-t border-slate-100 text-center space-y-1">
         {!roleSlug && !isAuthenticated && (
-          <p className="text-xs text-slate-600 font-medium">
+          <p className="text-xs text-slate-600 font-medium mb-2">
             New to VEXA Invoice?{' '}
-            <Link href="/signup" className="font-bold text-blue-600 hover:text-blue-700 hover:underline transition-colors">
+            <Link href="/signup" className="font-bold text-[#2563EB] hover:underline">
               Create Your Business Account
             </Link>
           </p>
         )}
-        <p className="text-[11px] text-slate-500 font-medium bg-slate-50 p-2.5 rounded-xl border border-slate-200/60">
-          🔑 <span className="font-bold text-slate-700">Role Portal:</span> Access restricted to authorized {roleData?.name || 'team'} accounts configured by the Business Admin.
+        <p className="text-[11px] text-[#64748B]">
+          Secure access for Admin and Business Owners
         </p>
       </div>
 
@@ -234,18 +234,11 @@ export default function DynamicRoleLoginPage({ roleSlug }) {
   const companyDisplayName = mounted ? (activeCompany?.business_name || '') : '';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/50 text-slate-900 relative flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden select-none">
-      {/* Decorative ambient elements */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-blue-300/30 to-indigo-300/30 blur-[130px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-[350px] h-[350px] bg-sky-200/40 blur-[100px] rounded-full pointer-events-none" />
-
-      {/* Grid Pattern Overlay */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f080_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f080_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] pointer-events-none" />
-
-      <div className="w-full sm:max-w-md relative z-10">
-        <div className="bg-white/90 backdrop-blur-xl py-8 px-6 sm:px-10 rounded-3xl border border-white/80 shadow-2xl shadow-slate-200/80">
-          <div className="text-center mb-6">
-            <div className="flex justify-center mb-4 transform hover:scale-105 transition-transform duration-300">
+    <div className="min-h-screen bg-[#F5F7FB] text-[#111827] flex flex-col justify-center items-center py-8 px-4 sm:px-6 font-sans">
+      <div className="w-full max-w-sm">
+        <div className="bg-white py-7 px-6 sm:px-8 rounded-2xl border border-[#E2E8F0] shadow-sm">
+          <div className="text-center mb-5">
+            <div className="flex justify-center mb-2.5">
               {mounted ? (
                 <img
                   src={logoSrc}
@@ -255,26 +248,22 @@ export default function DynamicRoleLoginPage({ roleSlug }) {
                       e.currentTarget.src = '/logo.png';
                     }
                   }}
-                  className="h-20 w-auto object-contain drop-shadow-sm max-w-[200px]"
+                  className="h-11 w-auto object-contain rounded-xl"
                 />
               ) : (
-                <div className="h-20 w-20 flex items-center justify-center" />
+                <div className="h-11 w-11" />
               )}
             </div>
-            {mounted && companyDisplayName && (
-              <p className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-1">
-                {companyDisplayName}
+            {mounted && (
+              <p className="text-xs font-bold text-[#2563EB] uppercase tracking-wider mb-1">
+                {companyDisplayName || 'ASVA'}
               </p>
             )}
-            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              {loadingRole
-                ? 'Sign in to Portal'
-                : roleData
-                ? `${roleData.name} Login`
-                : 'Role Portal'}
+            <h2 className="text-xl font-bold tracking-tight text-[#111827]">
+              Welcome back
             </h2>
-            <p className="mt-1 text-xs font-medium text-slate-500">
-              {roleData?.description || 'Commercial SaaS Billing, Inventory & ERP System'}
+            <p className="mt-1 text-xs text-[#64748B]">
+              Sign in to manage your business
             </p>
           </div>
 
