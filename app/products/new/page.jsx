@@ -320,7 +320,7 @@ function NewProductContent() {
       size_id: singleVariant.size_id || null,
       size_name: selectedSizeObj?.name || 'N/A',
       sku: autoSku,
-      barcode: singleVariant.barcode.trim() || autoSku,
+      barcode: singleVariant.barcode.trim() || basicData.barcode?.trim() || autoSku,
       mrp: parseFloat(singleVariant.mrp || basicData.mrp || 0),
       purchase_price: parseFloat(singleVariant.purchase_price || basicData.purchase_price || basicData.supplier_price || 0),
       retail_price: parseFloat(singleVariant.retail_price || basicData.retail_price || 0),
@@ -398,7 +398,7 @@ function NewProductContent() {
           size_id: sId,
           size_name: sObj?.name,
           sku: autoSku,
-          barcode: autoSku,
+          barcode: basicData.barcode?.trim() || autoSku,
           mrp: parseFloat(basicData.mrp || 0),
           purchase_price: parseFloat(basicData.purchase_price || basicData.supplier_price || 0),
           retail_price: parseFloat(basicData.retail_price || 0),
@@ -628,9 +628,9 @@ function NewProductContent() {
             {/* Stepper Indicator */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none w-full sm:w-auto">
               {[
-                { step: 1, label: '1. Basic Info' },
-                { step: 2, label: '2. Pricing' },
-                { step: 3, label: '3. Variants' }
+                { step: 1, label: '1. Basic Information' },
+                { step: 2, label: '2. Pricing & Stock' },
+                { step: 3, label: '3. Variants & Review' }
               ].map((s) => (
                 <button
                   key={s.step}
@@ -1364,7 +1364,7 @@ function NewProductContent() {
                       className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-6 py-3.5 sm:py-2.5 rounded-xl shadow-md shadow-blue-500/20 justify-center"
                     >
                       <CheckCircle2 className="w-4 h-4 mr-1.5" />
-                      Save Product & Variants
+                      Create Product
                     </Button>
                   </div>
                 </Card>

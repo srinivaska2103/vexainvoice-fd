@@ -9,6 +9,10 @@ export const masterService = {
     const response = await api.post('/categories', data);
     return response.data;
   },
+  updateCategory: async (id, data) => {
+    const response = await api.put(`/categories/${id}`, data);
+    return response.data;
+  },
   getBrands: async () => {
     const response = await api.get('/brands');
     return response.data;

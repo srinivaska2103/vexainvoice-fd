@@ -428,16 +428,16 @@ export function Header({ setIsMobileOpen }) {
         <div className="relative">
           <button
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+            className="flex items-center space-x-2.5 pl-1.5 pr-2.5 py-1 rounded-2xl bg-slate-50/80 hover:bg-blue-50/60 border border-slate-200/80 transition-colors cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-semibold text-sm">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
               {(user?.name || user?.full_name || 'Admin User')?.[0]?.toUpperCase()}
             </div>
             <div className="hidden md:flex flex-col text-left">
-              <span className="text-xs font-semibold text-slate-800">{user?.name || user?.full_name || 'Admin User'}</span>
-              <span className="text-[10px] text-slate-500 font-medium capitalize">{displayRole}</span>
+              <span className="text-xs font-bold text-slate-900 leading-tight">{user?.name || user?.full_name || 'Admin User'}</span>
+              <span className="text-[10px] text-blue-600 font-semibold uppercase tracking-wider">{displayRole}</span>
             </div>
-            <ChevronDown className="w-4 h-4 text-slate-400" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
           </button>
 
           {isDropdownOpen && (

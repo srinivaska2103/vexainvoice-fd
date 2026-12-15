@@ -391,13 +391,23 @@ export default function SignupPage() {
                 />
                 <span>
                   I agree to the{' '}
-                  <Link href="/terms" className="text-[#2563EB] font-semibold hover:underline">
+                  <a
+                    href="https://vexainvoice.vexatech.in/terms-of-service"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#2563EB] font-semibold hover:underline"
+                  >
                     Terms of Service
-                  </Link>{' '}
+                  </a>{' '}
                   and{' '}
-                  <Link href="/privacy" className="text-[#2563EB] font-semibold hover:underline">
+                  <a
+                    href="https://vexainvoice.vexatech.in/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#2563EB] font-semibold hover:underline"
+                  >
                     Privacy Policy
-                  </Link>
+                  </a>
                   .
                 </span>
               </label>

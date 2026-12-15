@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Boxes, Plus, Search, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Boxes, Plus, Search, Trash2, Edit2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { masterService } from '@/services/masterService';
@@ -13,6 +13,8 @@ export default function CategoriesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
@@ -43,15 +45,42 @@ export default function CategoriesPage() {
     try {
       setSaving(true);
       setError(null);
-      await masterService.createCategory({ name, description });
-      setSuccess('Category created successfully!');
+      if (editingCategory) {
+        await masterService.updateCategory(editingCategory.id, { name, description });
+        setSuccess('Category updated successfully!');
+      } else {
+        await masterService.createCategory({ name, description });
+        setSuccess('Category created successfully!');
+      }
       setName('');
       setDescription('');
+      setEditingCategory(null);
       setIsModalOpen(false);
       fetchCategories();
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.message || 'Failed to create category');
+      setError(err.response?.data?.message || 'Failed to save category');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = (cat) => {
+    setDeleteTarget(cat);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      setSaving(true);
+      setError(null);
+      await masterService.deleteCategory(deleteTarget.id);
+      setSuccess('Category deleted successfully!');
+      setDeleteTarget(null);
+      fetchCategories();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete category');
+      setDeleteTarget(null);
     } finally {
       setSaving(false);
     }
@@ -77,7 +106,12 @@ export default function CategoriesPage() {
             </div>
 
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={() => {
+                setEditingCategory(null);
+                setName('');
+                setDescription('');
+                setIsModalOpen(true);
+              }}
               className="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white px-5 py-3 sm:py-2.5 rounded-xl font-bold shadow-md shadow-blue-500/20 transition-all cursor-pointer w-full sm:w-auto"
             >
               <Plus className="w-4 h-4" />
@@ -122,13 +156,38 @@ export default function CategoriesPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filtered.map((cat) => (
                 <div key={cat.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2 hover:border-blue-300 transition">
-                  <div className="flex items-center space-x-3">
-                    <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
-                      <Boxes className="w-5 h-5" />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center space-x-3 min-w-0">
+                      <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600 shrink-0">
+                        <Boxes className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-slate-900 text-base truncate">{cat.name}</h3>
+                        <span className="text-xs text-slate-400">ID: {cat.id?.slice(0, 8)}</span>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-base">{cat.name}</h3>
-                      <span className="text-xs text-slate-400">ID: {cat.id?.slice(0, 8)}</span>
+                    <div className="flex items-center space-x-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCategory(cat);
+                          setName(cat.name || '');
+                          setDescription(cat.description || '');
+                          setIsModalOpen(true);
+                        }}
+                        className="p-2 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                        title="Edit Category"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(cat)}
+                        className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        title="Delete Category"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                   {cat.description && (
@@ -139,11 +198,13 @@ export default function CategoriesPage() {
             </div>
           )}
 
-          {/* Create Modal */}
+          {/* Create / Edit Modal */}
           {isModalOpen && (
             <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
               <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
-                <h2 className="text-lg font-bold text-slate-900">Add New Category</h2>
+                <h2 className="text-lg font-bold text-slate-900">
+                  {editingCategory ? 'Edit Category' : 'Add New Category'}
+                </h2>
                 
                 <form onSubmit={handleCreate} className="space-y-4">
                   <div>
@@ -190,6 +251,43 @@ export default function CategoriesPage() {
                     </button>
                   </div>
                 </form>
+              </div>
+            </div>
+          )}
+          {/* Modern Delete Confirmation Modal */}
+          {deleteTarget && (
+            <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-200/80 space-y-4">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+                    <Trash2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">Delete Category</h3>
+                    <p className="text-xs text-slate-500">This action cannot be undone</p>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Are you sure you want to delete <span className="font-bold text-slate-900">"{deleteTarget.name}"</span>?
+                </p>
+                <div className="flex justify-end space-x-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(null)}
+                    disabled={saving}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmDelete}
+                    disabled={saving}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    {saving ? 'Deleting...' : 'Delete'}
+                  </button>
+                </div>
               </div>
             </div>
           )}

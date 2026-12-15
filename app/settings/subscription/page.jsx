@@ -792,7 +792,7 @@ function SubscriptionBillingContent() {
                   disabled={processing}
                   className="w-full py-2 px-3 rounded-xl text-[11px] font-black text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition cursor-pointer flex items-center justify-center space-x-1.5 disabled:opacity-50"
                 >
-                  <span>Start Basic Plan</span>
+                  <span>Choose Basic</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}
@@ -889,7 +889,7 @@ function SubscriptionBillingContent() {
                   disabled={processing}
                   className="w-full py-2 px-3 rounded-xl text-[11px] font-black text-white bg-blue-600 hover:bg-blue-700 transition cursor-pointer shadow-md shadow-blue-600/20 flex items-center justify-center space-x-1.5 disabled:opacity-50"
                 >
-                  <span>Start Standard Plan</span>
+                  <span>Choose Standard</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}
@@ -990,7 +990,7 @@ function SubscriptionBillingContent() {
                   disabled={processing}
                   className="w-full py-2 px-3 rounded-xl text-[11px] font-black text-white bg-indigo-600 hover:bg-indigo-700 transition cursor-pointer shadow-md shadow-indigo-600/20 flex items-center justify-center space-x-1.5 disabled:opacity-50"
                 >
-                  <span>Start Premium Plan</span>
+                  <span>Choose Premium</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}
